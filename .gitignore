@@ -1,0 +1,9 @@
+# Probe dumps from the live site: they can hold personal data.
+lf-*.json
+lieferando-probe.json
+
+# Personal notes for AI sessions on this machine.
+CLAUDE.local.md
+
+# Third-party skill, kept locally only.
+.claude/
