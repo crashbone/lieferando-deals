@@ -52,5 +52,5 @@ The goal is to never look like a bot: keep requests as few and as calm as a pers
 - Everything in the code is English. UI text says "AI", never "Claude": any AI chat works. UI text goes through `t()` in `src/core/i18n.js` (TR, EN, DE; the site's language unless one is picked next to Filter, `ld.lang`). The prompt asks the AI for titles in that language.
 - Plain JavaScript, no dependencies. Comment only what the code cannot show.
 - DOM ids and classes prefixed `ld-`, storage keys `ld.`.
-- Until the user says otherwise, the version stays 1.0 and the repo keeps a single commit: changes are amended into it, and pushed (force) only when the user asks. After that, versions go 1.1, … 1.9, 1.10, 1.11 and on; the major number does not change by itself.
+- The repo now takes normal commits (no more amending into one); push only when the user asks. The script version stays 1.0 until the user says otherwise; after that, versions go 1.1, … 1.9, 1.10, 1.11 and on; the major number does not change by itself.
 - Installed scripts don't follow the file on disk: the user re-imports it in Violentmonkey.

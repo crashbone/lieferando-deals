@@ -28,6 +28,10 @@ first. You stop paying 18 € for the meal that was 11 € two streets away.
 - Tested only on **lieferando.de**.
 - Any AI chat where you can paste text (Claude, ChatGPT, Gemini …).
 
+**My first order**
+
+<p><img src="docs/img/first-order.png" width="180" alt="First order"><br>Yay, my first order! 🥹 I found a burger menu for <b>10.86 €</b> including delivery with my own little tool (December 2026).</p>
+
 ### How to use this Lieferando Deals tool
 
 **1. Install <img src="https://raw.githubusercontent.com/violentmonkey/violentmonkey/master/src/resources/icon.svg" width="20" align="top" alt=""> Violentmonkey.**
@@ -161,6 +165,10 @@ zuerst. So zahlst du nicht mehr 18 € für das Essen, das zwei Straßen weiter 
 - Ein Desktop-Browser (Chrome oder Firefox). Handys werden nicht unterstützt.
 - Nur auf **lieferando.de** getestet.
 - Ein beliebiger KI-Chat, in den du Text einfügen kannst (Claude, ChatGPT, Gemini …).
+
+**Meine erste Bestellung**
+
+<p><img src="docs/img/first-order.png" width="180" alt="Erste Bestellung"><br>Juhu, meine erste Bestellung! 🥹 Mit meinem eigenen kleinen Tool habe ich ein Burger-Menü für <b>10,86 €</b> inkl. Lieferung gefunden (Dezember 2026).</p>
 
 ### So benutzt du Lieferando Deals
 
