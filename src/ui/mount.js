@@ -87,9 +87,13 @@ setInterval(() => {
   orderTick();
   updateOrdersBox();
   updateRing();
-  // The round expiring swaps the whole body, so that one change re-renders.
+  const data = roundData();
+  fillTick(data);
+  const fillLine = section?.querySelector('.ld-fill-line');
+  if (fillLine && fillLine.textContent !== fillText(data)) fillLine.textContent = fillText(data);
+  // The round expiring swaps the whole body and the end of a 429 pause frees the buttons, so these re-render.
   if (section?.isConnected) {
-    const exp = String(isExpired(roundData()));
+    const exp = `${isExpired(data)} ${blockedUntil() > Date.now()}`;
     if (section.dataset.exp !== exp) { section.dataset.exp = exp; render(); }
   }
   const line = section?.querySelector('.ld-orders-line');

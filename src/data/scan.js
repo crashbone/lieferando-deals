@@ -8,11 +8,11 @@ async function fetchRestaurants(addr) {
   const restaurants = {};
   for (const r of disc.restaurants) {
     if (!r.isOpenNowForDelivery || r.isTemporarilyOffline || r.isTestRestaurant) continue;
-    if (!r.deals?.some((d) => d.offerType !== 'StampCard' && d.offerType !== 'Notification')) continue;
     restaurants[r.id] = {
       id: r.id, name: r.name, slug: r.uniqueName, rating: r.rating?.starRating, eta: r.deliveryEtaMinutes?.rangeUpper,
       mov: r.minimumDeliveryValue, fee: r.deliveryCost, bands: bandsById[r.id]?.bands || null,
       cuisines: (r.cuisines || []).map((c) => c.name), logo: r.logoUrl, km: r.driveDistanceMeters ?? null,
+      onOffer: !!r.deals?.some((d) => d.offerType !== 'StampCard' && d.offerType !== 'Notification'),
     };
   }
   return restaurants;
@@ -38,30 +38,23 @@ async function fetchMenus(restaurants, wantedBy, onStep) {
   const toFetch = [];
   let hoursSeen = 0;
   for (const [id, wanted] of Object.entries(wantedBy)) {
-    const hit = cachedMenu(restaurants[id].slug, [...wanted]);
+    const hit = cachedMenu(restaurants[id].slug, [...wanted], orderedNames(restaurants[id]));
     if (hit) menus[id] = hit; else toFetch.push(id);
   }
   const errors = await pool(toFetch, async (id) => {
-    const slug = restaurants[id].slug;
-    const [items, manifest] = await Promise.all([
-      getJson(`${MENU_CDN}/${slug}_de_items.json`), getJson(`${MENU_CDN}/${slug}_de_manifest.json`),
-    ]);
-    if (!Array.isArray(items?.Items)) throw new Error(`Items missing in ${slug}`);
-    menus[id] = indexMenu(items, manifest, wantedBy[id]);
-    const hours = deliveryHours(manifest);
-    if (hours) hoursSeen++;
-    GM_setValue(menuKey(slug), { v: MENU_VERSION, at: Date.now(), items: menus[id], hours });
+    const entry = await fetchMenu(restaurants[id], wantedBy[id]);
+    menus[id] = entry.items;
+    if (entry.hours) hoursSeen++;
   }, onStep);
   check('api.menu', errors.length <= toFetch.length / 2, `${errors.length}/${toFetch.length} menus failed`);
   if (toFetch.length > errors.length) check('api.hours', hoursSeen > 0, 'no RestaurantInfo.RestaurantOpeningTimes delivery entry in any manifest');
-  for (const id of Object.keys(wantedBy)) restaurants[id].hours = cachedHours(restaurants[id].slug);
   return { menus, fetched: toFetch.length };
 }
 
 async function scan(addr, onProgress) {
   onProgress(0.05);
   const restaurants = await fetchRestaurants(addr);
-  const { offers, requests } = await fetchOffers(Object.keys(restaurants), (d, n) => onProgress(0.05 + 0.35 * d / n));
+  const { offers, requests } = await fetchOffers(Object.keys(restaurants).filter((id) => restaurants[id].onOffer), (d, n) => onProgress(0.05 + 0.35 * d / n));
   const wantedBy = {};
   for (const o of offers) {
     if (!restaurants[o.restaurantId]) continue;

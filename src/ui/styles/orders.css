@@ -1,0 +1,41 @@
+/* Under each card of the "Bestellungen" modal: the items Lieferando does not show there. */
+.ld-order-items { margin: -4px 16px 12px; padding: 8px 12px; border-radius: 0 0 12px 12px; background: var(--ld-chip); color: var(--ld-text); font-size: 14px; }
+.ld-oi { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+.ld-oi span:last-child { white-space: nowrap; }
+.ld-oi-fee { color: var(--ld-sub); font-size: 13px; }
+.ld-oi-total { margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--ld-line); font-weight: 800; }
+
+/* Order page opened by the queue: says why the tab is there. */
+.ld-reader { position: sticky; top: 0; z-index: 9999; padding: 10px 16px; background: var(--ld-text); color: var(--ld-card); font-size: 14px; font-weight: 700; }
+
+.ld-toast {
+  position: fixed; right: 24px; bottom: 24px; z-index: 9999; max-width: 340px; padding: 14px 18px; border-radius: 12px;
+  background: var(--ld-text); color: var(--ld-card); font-size: 14px; font-weight: 700; box-shadow: 0 6px 24px rgba(0,0,0,.18);
+  transition: opacity .5s, transform .5s;
+}
+.ld-toast.ld-out { opacity: 0; transform: translateY(8px); }
+@media (prefers-reduced-motion: reduce) { .ld-toast { transition: none; } }
+
+/* Progress box at the top of the Bestellungen modal; sticks while the order list scrolls. */
+#ld-obox {
+  position: sticky; top: 0; z-index: 5; margin: 0 0 16px; padding: 12px 14px; border-radius: 14px;
+  background: var(--ld-card); color: var(--ld-text); border: 1px solid var(--ld-line); box-shadow: 0 6px 18px rgba(0,0,0,.18);
+  font-size: 14px; display: flex; flex-direction: column; gap: 8px; width: 100%; box-sizing: border-box; flex: 0 0 auto;
+}
+#ld-obox .ld-obox-top { display: flex; justify-content: space-between; align-items: center; font-size: 16px; }
+#ld-obox .ld-obox-btn {
+  border: 1px solid var(--ld-line); background: var(--ld-chip); color: var(--ld-text); border-radius: 999px;
+  padding: 5px 14px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+#ld-obox .ld-obox-bar { height: 4px; border-radius: 4px; background: var(--ld-skel); overflow: hidden; }
+#ld-obox .ld-obox-bar i { display: block; height: 100%; background: var(--ld-accent); transition: width .3s; }
+#ld-obox .ld-obox-line { color: var(--ld-sub); }
+
+/* The card being read and the bubble with its live page, pointing up at the card. */
+.ld-reading > pie-card { outline: 2px solid var(--ld-accent); outline-offset: 2px; border-radius: 16px; }
+.ld-bubble { position: relative; margin: 14px 0 18px; padding: 8px; border-radius: 14px; background: var(--ld-card); border: 2px solid var(--ld-accent); }
+.ld-bubble::before, .ld-bubble::after { content: ''; position: absolute; left: 40px; border: solid transparent; }
+.ld-bubble::before { top: -12px; border-width: 0 11px 12px; border-bottom-color: var(--ld-accent); }
+.ld-bubble::after { top: -9px; left: 42px; border-width: 0 9px 10px; border-bottom-color: var(--ld-card); }
+.ld-bubble-view { position: relative; overflow: hidden; border-radius: 8px; background: var(--ld-skel); }
+.ld-bubble-view iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; pointer-events: none; }

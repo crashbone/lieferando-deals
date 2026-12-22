@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Lieferando Deals
 // @namespace    lieferando-deals
-// @version      1.0
+// @version      1.01
 // @description  Shows every item-level discount near your address inside the restaurant list, and folds the ads away.
 // @match        https://www.lieferando.de/*
 // @run-at       document-idle

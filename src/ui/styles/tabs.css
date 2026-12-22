@@ -1,0 +1,10 @@
+/* Main tabs (all, discounted, themes) and under them the tiers. */
+#ld-deals .ld-tabs { display: flex; overflow-x: auto; scrollbar-width: thin; border-bottom: 1px solid var(--ld-line); margin: 6px 0 12px; }
+#ld-deals .ld-tabs button { flex: none; border: 0; background: none; color: var(--ld-sub); font: inherit; font-size: 14px; font-weight: 800; padding: 10px 14px; cursor: pointer; }
+#ld-deals .ld-tabs button:hover, #ld-deals .ld-subs button:hover { color: var(--ld-text); }
+#ld-deals .ld-tabs button.act { color: var(--ld-text); background: var(--ld-chip); border-radius: 10px 10px 0 0; box-shadow: inset 0 -3px 0 var(--ld-text); }
+#ld-deals .ld-tabs button:focus-visible { outline-offset: -3px; }
+#ld-deals .ld-subs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 12px; }
+#ld-deals .ld-subs button { border: 0; background: none; color: var(--ld-sub); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+#ld-deals .ld-subs button.on { background: var(--ld-text); color: var(--ld-card); }
+#ld-deals .ld-grid { display: grid; grid-template-columns: repeat(var(--ld-cols, 4), minmax(0, 1fr)); gap: 12px; }

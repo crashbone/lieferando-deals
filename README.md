@@ -19,7 +19,7 @@ first. You stop paying 18 € for the meal that was 11 € two streets away.
   <tr><th>Before</th><th>After</th></tr>
   <tr>
     <td align="center"><img src="docs/img/before.jpg" width="360" alt="Before"><br><sub>Banners, sponsored cards, no real prices</sub></td>
-    <td align="center"><img src="docs/img/result.jpg" width="360" alt="After"><br><sub>Every deal, real totals, sorted for you</sub></td>
+    <td align="center"><img src="docs/img/result-en.png" width="360" alt="After"><br><sub>Every deal, real totals, sorted for you</sub></td>
   </tr>
 </table>
 
@@ -61,7 +61,8 @@ See [Security](#-security) if you want to check it first.
 **3. Open the restaurant list.**
 Go to lieferando.de and choose your address. Under **"Noch einmal bestellen"** there is a new section.
 The first time, it scans by itself; wait until the ring is full. The first scan takes a few minutes,
-later ones are much faster.
+later ones are much faster. Afterwards it slowly reads the menus of the other restaurants; you can copy the
+prompt before that is done.
 
 <p align="center">
   <img src="docs/img/scan.jpg" width="480" alt="Scanning">
@@ -88,13 +89,16 @@ and click **Apply**.
 </p>
 
 **6. Browse the deals.**
+You see all products or only the discounted ones, each split into *Don't miss*, *Good* and *Not bad*, plus
+a few themes made for you. Good dishes at their normal price are included, and a cheap drink or side comes
+with meals from the same restaurant: click a small picture to switch the meal.
 
 <p align="center">
-  <img src="docs/img/result.jpg" width="480" alt="Deals">
+  <img src="docs/img/result-en.png" width="480" alt="Deals">
 </p>
 
 **7. Filter.**
-**Filter** opens sorting, drinks and sliders for the price, delivery fee and minimum order.
+**Filter** opens sorting, meals / sides / drinks and sliders for the price, delivery fee and minimum order.
 Filters work in every tab and are remembered.
 
 <p align="center">
@@ -157,7 +161,7 @@ zuerst. So zahlst du nicht mehr 18 € für das Essen, das zwei Straßen weiter 
   <tr><th>Vorher</th><th>Nachher</th></tr>
   <tr>
     <td align="center"><img src="docs/img/before.jpg" width="360" alt="Vorher"><br><sub>Banner, gesponserte Karten, keine echten Preise</sub></td>
-    <td align="center"><img src="docs/img/result.jpg" width="360" alt="Nachher"><br><sub>Jeder Rabatt, echte Gesamtpreise, für dich sortiert</sub></td>
+    <td align="center"><img src="docs/img/result-de.png" width="360" alt="Nachher"><br><sub>Jeder Rabatt, echte Gesamtpreise, für dich sortiert</sub></td>
   </tr>
 </table>
 
@@ -200,7 +204,8 @@ Unter [Sicherheit](#-sicherheit) kannst du es vorher prüfen.
 **3. Die Restaurantliste öffnen.**
 Geh auf lieferando.de und wähle deine Adresse. Unter **„Noch einmal bestellen“** gibt es einen neuen
 Bereich. Beim ersten Mal sucht er von selbst; warte, bis der Ring voll ist. Das erste Mal dauert ein
-paar Minuten, danach geht es viel schneller.
+paar Minuten, danach geht es viel schneller. Danach liest er langsam die Menüs der übrigen Restaurants; den
+Prompt kannst du schon vorher kopieren.
 
 <p align="center">
   <img src="docs/img/scan.jpg" width="480" alt="Suche">
@@ -229,13 +234,16 @@ ins Feld ein und klick auf **Übernehmen**.
 </p>
 
 **6. Angebote ansehen.**
+Du siehst alle Produkte oder nur die reduzierten, jeweils aufgeteilt in *Nicht verpassen*, *Gut* und *Nicht
+schlecht*, dazu ein paar Themen für dich. Gute Gerichte zum Normalpreis sind dabei, und ein günstiges Getränk
+oder eine Beilage kommt mit Gerichten desselben Restaurants: Klick auf ein kleines Bild, um das Gericht zu wechseln.
 
 <p align="center">
-  <img src="docs/img/result.jpg" width="480" alt="Angebote">
+  <img src="docs/img/result-de.png" width="480" alt="Angebote">
 </p>
 
 **7. Filtern.**
-**Filter** öffnet Sortierung, Getränke und Regler für Preis, Liefergebühr und Mindestbestellwert.
+**Filter** öffnet Sortierung, Gerichte / Beilagen / Getränke und Regler für Preis, Liefergebühr und Mindestbestellwert.
 Filter gelten in jedem Tab und bleiben gespeichert.
 
 <p align="center">

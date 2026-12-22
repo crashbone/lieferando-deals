@@ -1,0 +1,12 @@
+/* Pages: arrows beside the grid, "page / pages" under the grid. */
+#ld-deals .ld-stage { position: relative; }
+#ld-deals .ld-viewport { position: relative; overflow: hidden; }
+
+#ld-deals .ld-ghost { visibility: hidden; }
+#ld-deals .ld-stage .ld-arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+#ld-deals .ld-prev { left: 8px; }
+#ld-deals .ld-next { right: 8px; }
+#ld-deals .ld-stage .ld-arrow:disabled { display: none; }
+#ld-deals .ld-arrow { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--ld-line); background: var(--ld-chip); color: var(--ld-text); font-size: 20px; line-height: 1; cursor: pointer; }
+#ld-deals .ld-arrow:disabled { opacity: .35; cursor: default; }
+#ld-deals .ld-count { text-align: center; font-size: 13px; color: var(--ld-sub); margin-top: 8px; font-variant-numeric: tabular-nums; }

@@ -1,0 +1,20 @@
+/* Steps: the numbered line and the current step share one width. */
+#ld-deals .ld-flow { max-width: 560px; display: flex; flex-direction: column; gap: 14px; margin-top: 8px; }
+#ld-deals .ld-steps { display: flex; align-items: center; gap: 8px; }
+#ld-deals .ld-dash { flex: 1; height: 2px; background: var(--ld-line); }
+#ld-deals .ld-dash.ok { background: #2e9e6a; }
+#ld-deals .ld-sn { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; background: var(--ld-chip); border: 1px solid var(--ld-line); }
+#ld-deals .ld-sn.done { background: #2e9e6a; border-color: #2e9e6a; color: #fff; }
+#ld-deals .ld-sn.now { background: var(--ld-accent); border-color: var(--ld-accent); color: #fff; }
+#ld-deals .ld-step { border: 1px solid var(--ld-accent); border-radius: 14px; padding: 14px 16px; background: var(--ld-card); display: flex; flex-direction: column; gap: 8px; }
+#ld-deals .ld-step .ld-meta { margin: 0; }
+#ld-deals .ld-step-title { font-size: 17px; }
+#ld-deals .ld-paste {
+  width: 100%; height: 42px; min-height: 42px; box-sizing: border-box; resize: vertical; font: inherit; font-size: 12px; padding: 8px;
+  background: var(--ld-chip); color: var(--ld-text); border: 1px dashed var(--ld-line); border-radius: 10px;
+}
+#ld-deals .ld-bar { height: 4px; border-radius: 4px; background: var(--ld-skel); overflow: hidden; }
+#ld-deals .ld-bar i { display: block; height: 100%; width: 0; background: var(--ld-accent); transition: width .3s; }
+#ld-deals .ld-expired-box { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 14px; background: var(--ld-card); border: 1px solid var(--ld-line); max-width: 560px; margin-top: 8px; }
+#ld-deals .ld-warn { font-size: 13px; font-weight: 700; color: var(--ld-tagtext); background: var(--ld-tag); border-radius: 8px; padding: 6px 10px; margin: 6px 0; }
+#ld-deals .ld-empty { padding: 16px 0; color: var(--ld-sub); }

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Lieferando Deals
 // @namespace    lieferando-deals
-// @version      1.0
+// @version      1.01
 // @description  Shows every item-level discount near your address inside the restaurant list, and folds the ads away.
 // @match        https://www.lieferando.de/*
 // @run-at       document-idle
@@ -71,6 +71,8 @@ html.ld-ads-open [class*="embedded-webview_blueprint"], html.ld-ads-open .ld-ad-
 #ld-deals .ld-btn:disabled { opacity: .5; cursor: default; }
 #ld-deals button:focus-visible, #ld-deals input:focus-visible, #ld-deals textarea:focus-visible { outline: 2px solid var(--ld-accent); outline-offset: 2px; }
 
+@media (prefers-reduced-motion: reduce) { #ld-deals * { transition: none !important; animation: none !important; } }
+
 /* Ring: minutes left in the round; on hover it turns into the restart button, its label floats below. */
 #ld-deals .ld-ring { position: relative; width: 46px; height: 46px; flex: none; border: 0; background: none; padding: 0; color: var(--ld-text); cursor: pointer; }
 #ld-deals .ld-ring:disabled { cursor: default; }
@@ -113,21 +115,57 @@ html.ld-ads-open [class*="embedded-webview_blueprint"], html.ld-ads-open .ld-ad-
 #ld-deals .ld-warn { font-size: 13px; font-weight: 700; color: var(--ld-tagtext); background: var(--ld-tag); border-radius: 8px; padding: 6px 10px; margin: 6px 0; }
 #ld-deals .ld-empty { padding: 16px 0; color: var(--ld-sub); }
 
-/* Category tabs: two neighbours active, one highlight spanning both; the strip scrolls by dragging. */
-#ld-deals .ld-tabs { position: relative; display: flex; overflow-x: auto; scrollbar-width: none; cursor: grab; user-select: none; border-bottom: 1px solid var(--ld-line); margin-top: 6px; }
-#ld-deals .ld-tabs::-webkit-scrollbar { display: none; }
-#ld-deals .ld-tabs.drag { cursor: grabbing; }
-#ld-deals .ld-tabs button { flex: none; position: relative; z-index: 1; border: 0; background: none; color: var(--ld-sub); font: inherit; font-size: 14px; font-weight: 800; padding: 10px 14px; cursor: pointer; }
-#ld-deals .ld-tabs button.act { color: var(--ld-text); }
-#ld-deals .ld-tabs-hl { position: absolute; top: 4px; bottom: 0; background: var(--ld-chip); border-radius: 10px 10px 0 0; box-shadow: inset 0 -3px 0 var(--ld-text); transition: left .3s, width .3s; }
-#ld-deals .ld-cat h3 { margin: 18px 0 10px; font-size: 18px; font-weight: 800; }
+/* Main tabs (all, discounted, themes) and under them the tiers. */
+#ld-deals .ld-tabs { display: flex; overflow-x: auto; scrollbar-width: thin; border-bottom: 1px solid var(--ld-line); margin: 6px 0 12px; }
+#ld-deals .ld-tabs button { flex: none; border: 0; background: none; color: var(--ld-sub); font: inherit; font-size: 14px; font-weight: 800; padding: 10px 14px; cursor: pointer; }
+#ld-deals .ld-tabs button:hover, #ld-deals .ld-subs button:hover { color: var(--ld-text); }
+#ld-deals .ld-tabs button.act { color: var(--ld-text); background: var(--ld-chip); border-radius: 10px 10px 0 0; box-shadow: inset 0 -3px 0 var(--ld-text); }
+#ld-deals .ld-tabs button:focus-visible { outline-offset: -3px; }
+#ld-deals .ld-subs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 12px; }
+#ld-deals .ld-subs button { border: 0; background: none; color: var(--ld-sub); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+#ld-deals .ld-subs button.on { background: var(--ld-text); color: var(--ld-card); }
 #ld-deals .ld-grid { display: grid; grid-template-columns: repeat(var(--ld-cols, 4), minmax(0, 1fr)); gap: 12px; }
 
-/* Card: name, restaurant facts, price line, one total. */
-#ld-deals .ld-card { background: var(--ld-card); border: 1px solid var(--ld-line); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; text-decoration: none; color: inherit; }
-#ld-deals .ld-img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: var(--ld-skel); flex: none; }
+/* Card: name, restaurant facts, price line, one total. Every card has the same height: a 16:9 photo plus 164 px of
+   text on a plain card; on a combination the photo gives up the room for the extra row. */
+#ld-deals .ld-stage { container-type: inline-size; }
+#ld-deals .ld-card {
+  position: relative; box-sizing: border-box; height: calc((100cqw - 12px * (var(--ld-cols, 4) - 1)) / var(--ld-cols, 4) * .5625 + 164px);
+  background: var(--ld-card); border: 1px solid var(--ld-line); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column;
+}
+#ld-deals .ld-link { position: absolute; inset: 0; z-index: 1; border-radius: 16px; }
+#ld-deals .ld-link:focus-visible { outline: 2px solid var(--ld-accent); outline-offset: -3px; }
+#ld-deals .ld-pic { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+#ld-deals .ld-img { width: 100%; height: 100%; object-fit: cover; display: block; background: var(--ld-skel); flex: none; }
+#ld-deals .ld-pic > .ld-img, #ld-deals .ld-fx { position: absolute; inset: 0; }
+#ld-deals .ld-fx { pointer-events: none; }
+#ld-deals .ld-seam { right: auto; width: 2px; background: var(--ld-card); }
+/* Other meals of a combination, in the photo's corner, above the card's link. */
+#ld-deals .ld-alts { position: absolute; right: 8px; bottom: 8px; z-index: 2; display: flex; gap: 6px; }
+#ld-deals .ld-alt { width: 68px; padding: 0; border: 2px solid var(--ld-card); border-radius: 12px; overflow: hidden; background: var(--ld-card); color: var(--ld-text); font: inherit; cursor: pointer; }
+#ld-deals .ld-alt:hover { border-color: var(--ld-accent); }
+#ld-deals .ld-alt .ld-img { height: auto; aspect-ratio: 1.35; }
+#ld-deals .ld-alt .ld-noimg { font-size: 9px; padding: 0 2px; overflow: hidden; }
+#ld-deals .ld-alt span { display: block; text-align: center; font-size: 12px; line-height: 1.4; font-weight: 800; padding: 2px 0; }
+#ld-deals .ld-add { display: flex; align-items: center; gap: 8px; padding: 5px 8px 5px 5px; border-radius: 10px; background: var(--ld-chip); font-size: 13px; white-space: nowrap; }
+#ld-deals .ld-add .ld-img { width: 34px; height: 34px; border-radius: 7px; }
+#ld-deals .ld-add .ld-noimg { font-size: 0; padding: 0; }
+#ld-deals .ld-add s { color: var(--ld-sub); }
+#ld-deals .ld-an { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+/* Tier: the line sits on the card's edge and follows the theme; the tag lies on the photo, so its colours are fixed. */
+#ld-deals .ld-tl { position: absolute; z-index: 1; inset: 0 0 auto 0; height: 3px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; background: var(--ld-card); }
+#ld-deals .ld-tl i { background: var(--ld-line); }
+#ld-deals .ld-tl .f { background: var(--ld-text); }
+#ld-deals .ld-tl.t0 .f { background: var(--ld-accent); }
+#ld-deals .ld-tt { position: absolute; z-index: 1; left: 10px; top: 13px; height: 24px; padding: 0 10px 0 24px; font-size: 12px; font-weight: 700; line-height: 24px; white-space: nowrap; color: #242e30; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .35)); }
+#ld-deals .ld-tt::before { content: ''; position: absolute; z-index: -1; inset: 0; background: #fff; border-radius: 0 6px 6px 0; clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%); }
+#ld-deals .ld-tt::after { content: ''; position: absolute; left: 11px; top: 8.5px; width: 7px; height: 7px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #ff8000; background: #ff8000; }
+#ld-deals .ld-tt.t0 { color: #7a3900; font-weight: 800; }
+#ld-deals .ld-tt.t0::before { background: #ffd2a6; }
+#ld-deals .ld-tt.t2 { color: #5d6669; font-weight: 600; }
+#ld-deals .ld-tt.t2::after { background: none; }
 #ld-deals .ld-noimg { display: flex; align-items: center; justify-content: center; padding: 0 12px; text-align: center; font-weight: 800; font-size: 15px; color: var(--ld-sub); }
-#ld-deals .ld-body { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 12px; flex: 1; }
+#ld-deals .ld-body { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 12px; flex: none; }
 #ld-deals .ld-n { font-weight: 700; font-size: 15px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 #ld-deals .ld-meta-row { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12px; color: var(--ld-sub); }
 #ld-deals .ld-meta-row span { white-space: nowrap; }
@@ -139,6 +177,13 @@ html.ld-ads-open [class*="embedded-webview_blueprint"], html.ld-ads-open .ld-ad-
 #ld-deals .ld-cond { font-size: 12px; color: var(--ld-sub); }
 #ld-deals .ld-tag { display: inline-block; background: var(--ld-tag); color: var(--ld-tagtext); border-radius: 6px; padding: 1px 6px; font-size: 12px; font-weight: 800; white-space: nowrap; }
 #ld-deals .ld-total { margin-top: auto; padding-top: 6px; border-top: 1px dashed var(--ld-line); display: flex; justify-content: space-between; font-size: 15px; font-weight: 800; color: var(--ld-accent); }
+
+/* Fixed line counts per card part, so every card on every page has the same height. */
+#ld-deals .ld-n { height: 2.5em; }
+#ld-deals .ld-n.ld-one { height: 1.25em; -webkit-line-clamp: 1; }
+#ld-deals .ld-meta-row { height: 3em; overflow: hidden; align-content: flex-start; line-height: 1.5; }
+#ld-deals .ld-p { flex-wrap: nowrap; overflow: hidden; height: 1.9em; }
+#ld-deals .ld-p .ld-cond { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 
 /* Filter drawer: opens from the section's own left edge, over the section only. */
 #ld-deals .ld-back { position: absolute; inset: 0; z-index: 5; border-radius: 20px; background: rgba(0,0,0,.4); }
@@ -175,14 +220,10 @@ html.ld-ads-open [class*="embedded-webview_blueprint"], html.ld-ads-open .ld-ad-
 #ld-deals .ld-lang { background: var(--ld-chip); border-radius: 999px; padding: 2px; }
 #ld-deals .ld-lang button { padding: 4px 8px; font-size: 12px; }
 
-/* Category pages: arrows in the heading, "page / pages" under the grid. */
+/* Pages: arrows beside the grid, "page / pages" under the grid. */
 #ld-deals .ld-stage { position: relative; }
 #ld-deals .ld-viewport { position: relative; overflow: hidden; }
-/* Fixed line counts per card part, so every card on every page has the same height. */
-#ld-deals .ld-n { height: 2.5em; }
-#ld-deals .ld-meta-row { height: 3em; overflow: hidden; align-content: flex-start; line-height: 1.5; }
-#ld-deals .ld-p { flex-wrap: nowrap; overflow: hidden; height: 1.9em; }
-#ld-deals .ld-p .ld-cond { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
 #ld-deals .ld-ghost { visibility: hidden; }
 #ld-deals .ld-stage .ld-arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
 #ld-deals .ld-prev { left: 8px; }
@@ -191,8 +232,6 @@ html.ld-ads-open [class*="embedded-webview_blueprint"], html.ld-ads-open .ld-ad-
 #ld-deals .ld-arrow { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--ld-line); background: var(--ld-chip); color: var(--ld-text); font-size: 20px; line-height: 1; cursor: pointer; }
 #ld-deals .ld-arrow:disabled { opacity: .35; cursor: default; }
 #ld-deals .ld-count { text-align: center; font-size: 13px; color: var(--ld-sub); margin-top: 8px; font-variant-numeric: tabular-nums; }
-@media (prefers-reduced-motion: reduce) { #ld-deals * { transition: none !important; animation: none !important; } }
-
 
 /* Under each card of the "Bestellungen" modal: the items Lieferando does not show there. */
 .ld-order-items { margin: -4px 16px 12px; padding: 8px 12px; border-radius: 0 0 12px 12px; background: var(--ld-chip); color: var(--ld-text); font-size: 14px; }
@@ -245,11 +284,20 @@ const OFFER_CHUNK = 10; // The offers API answers 400 above 10 ids.
 const ROUND_MIN = 30; // a round (scan + Claude answer) is shown this long, then a restart is needed
 const BLOCK_MIN = 60; // After a 429 no request is made for this long.
 // Bump when the shape of ld.data changes: older data is then ignored and deleted (one scan, menus stay cached).
-const DATA_VERSION = 2;
+const DATA_VERSION = 3;
 // Separate from DATA_VERSION: dropping the menu cache costs ~2 requests per restaurant (~340 per scan).
-const MENU_VERSION = 1;
-const CLAUDE_VERSION = 2; // Shape of ld.claude / ld.exportKeys; an older answer is ignored.
-const MENU_TTL_H = 48;
+const MENU_VERSION = 2;
+const CLAUDE_VERSION = 4; // Shape of ld.claude / ld.export; an older answer is ignored.
+const MENU_TTL_H = 48; // for restaurants with offers today
+const MENU_PLAIN_TTL_H = 168; // for the others: only normal prices are read from them
+// Menus the scan did not need are read afterwards, one restaurant at a time (data/menu-fill.js).
+const FILL_GAP = [1, 2]; // seconds between two restaurants
+const FILL_MAX_ERRORS = 5; // in a row, then the filling stops until the page is reloaded
+// Normal-price items kept per restaurant. The whole menu is never stored: Violentmonkey loads every stored value
+// into each page, and ~400 full menus would be over 20 MB.
+const NORMAL_KEEP = 8; // in the cache; some of them may be on offer tomorrow
+const NORMAL_PER_REST = 4; // at most this many go into the prompt
+const NORMAL_MIN = 5; // €; below this it is mostly dips and extras
 const START_DELAY = 1500;
 // Upper ends of the filter sliders; the maximum means "no limit".
 // Lieferando's service fee: 5 % of the subtotal, cut down to the cent, at most 1,19 € (seen 12.2026).
@@ -258,7 +306,8 @@ const SERVICE_MAX = 1.19;
 const PAY_MAX = 30;
 const FEE_MAX = 6;
 const MOV_MAX = 40;
-const CLAUDE_LIMIT = 900;
+const CLAUDE_LIMIT = 900; // rows in the prompt
+const NORMAL_ROWS = 300; // of these, kept free for normal-price items
 // Order history: one order page at a time, a random pause in between, each order tried at most twice.
 const ORDERS_VERSION = 1;
 const ORDER_GAP = [3, 8]; // seconds between two order pages
@@ -268,9 +317,11 @@ const ORDER_LIMIT = 20; // only the newest orders are read; older ones already r
 const DRINK_CAT = /getränk|drink|softdrink|limo|säfte|saft|wasser|bier|wein|alkohol|spirituos|kaffee|heißgetränk/i;
 const DRINK_NAME = /\b(cola|fanta|sprite|ayran|mezzo|wasser|bier|pils|wein|eistee|fritz|club.?mate|red bull|energy)\b|\d[,.]?\d*\s?(l|ml)\b/i;
 const WITH_DRINK = /getränk|drink|\+\s?(cola|softdrink)|inkl\.?\s?(cola|getr)/i;
+// Only category names that say it outright; "Pasta mit Sauce" or "Menü mit Beilage" are meals.
+const SIDE_CAT = /^(?!.*(\bmit\b|men[üu]))(?=.*\b(beilagen?|dips?|sauces?|saucen|so(ß|ss)en?|desserts?|nachtische?|nachspeisen?|vorspeisen?|side dish(es)?|sides|extras)\b)/i;
 const PROMO_CAT = /aktion|deal|angebot|beliebt|popular|empfehl|neu\b|highlight/i;
 // Hashed CSS-module classes: only the stable prefix is matched, the "__xxxxx" suffix changes with each site build.
-// styles.css repeats AD_WEBVIEW literally.
+// ui/styles/base.css repeats AD_WEBVIEW literally.
 const AD_WEBVIEW = '[class*="embedded-webview_blueprint"]';
 const CAROUSEL = '[class*="carousel-style_container"]';
 
@@ -308,8 +359,25 @@ const TEXT = {
   expiredT: ['Bu turun süresi doldu', 'This round has expired', 'Diese Runde ist abgelaufen'],
   expiredB: ['Fiyatlar ve indirimler değişmiş olabilir. Halkaya basıp sıfırdan başlayabilirsin.', 'Prices and discounts may have changed. Click the ring to start over.', 'Preise und Rabatte können sich geändert haben. Klicke auf den Ring, um neu zu starten.'],
   showAnyway: ['Yine de göster', 'Show anyway', 'Trotzdem anzeigen'],
-  empty: ['Bu filtrelere uyan fırsat yok.', 'No deals match these filters.', 'Keine Angebote passen zu diesen Filtern.'],
-  allTab: ['Hepsi', 'All', 'Alle'],
+  empty: ['Bu filtrelere uyan ürün yok.', 'No deals match these filters.', 'Keine Angebote passen zu diesen Filtern.'],
+  allTab: ['Tüm ürünler', 'All products', 'Alle Produkte'],
+  saleTab: ['İndirimdekiler', 'Discounted', 'Reduziert'],
+  tierAll: ['Hepsi', 'All', 'Alle'],
+  tier0: ['Kaçırma', 'Don’t miss', 'Nicht verpassen'],
+  tier1: ['İyi', 'Good', 'Gut'],
+  tier2: ['Fena değil', 'Not bad', 'Nicht schlecht'],
+  ordered: ['{n} kez sipariş ettin', 'ordered {n}×', '{n}× bestellt'],
+  free: ['Ücretsiz', 'Free', 'Gratis'],
+  swapTo: ['{x}, toplam {y}', '{x}, total {y}', '{x}, gesamt {y}'],
+  oldAnswer: ['bu cevap eski bir prompt için verilmiş, prompt’u tekrar kopyala', 'this answer belongs to an older prompt, copy the prompt again', 'diese Antwort gehört zu einem älteren Prompt, kopiere ihn erneut'],
+  fillRun: ['Normal fiyatlı yemekler için menüler okunuyor: {d}/{t} restoran. Beklersen liste daha dolu olur, istersen hemen kopyala.', 'Reading menus for normal-price dishes: {d}/{t} restaurants. Waiting gives a fuller list, or copy right away.', 'Menüs für Gerichte zum Normalpreis werden gelesen: {d}/{t} Restaurants. Warten ergibt eine vollere Liste, oder gleich kopieren.'],
+  fillDone: ['Normal fiyatlı yemekler de hazır ({t} restoran).', 'Normal-price dishes are ready too ({t} restaurants).', 'Gerichte zum Normalpreis sind auch bereit ({t} Restaurants).'],
+  fillStopped: ['Bazı menüler okunamadı: {d}/{t} restoran hazır.', 'Some menus could not be read: {d}/{t} restaurants are ready.', 'Einige Menüs waren nicht lesbar: {d}/{t} Restaurants sind bereit.'],
+  kind: ['Ürün', 'Products', 'Produkte'],
+  kMeal: ['Yemekler', 'Meals', 'Gerichte'],
+  kSide: ['Yan ürünler', 'Sides', 'Beilagen'],
+  kDrink: ['İçecekler', 'Drinks', 'Getränke'],
+  inMenu: ['Menüde: {x}', 'On the menu: {x}', 'Im Menü: {x}'],
   total: ['Toplam', 'Total', 'Gesamt'],
   delivery: ['Teslimat {x}', 'Delivery {x}', 'Lieferung {x}'],
   freeDelivery: ['Teslimat ücretsiz', 'Free delivery', 'Gratis Lieferung'],
@@ -454,24 +522,25 @@ function readAddress() {
 }
 
 // ---------- data/menu-cache.js ----------
-// Only the variations that were on offer are kept, per restaurant. A new offered id that is missing triggers a refetch.
+// Per restaurant only what can be shown is kept: offered variations, items ordered before, the best normal-price
+// candidates and the cheapest drink. An offered id or an ordered name the entry has not seen triggers a refetch.
+const VARIATION = ' – '; // between item and variation name
 const menuKey = (slug) => `ld.menu.${slug}`;
-const menuExpired = (c) => !c || c.v !== MENU_VERSION || Date.now() - c.at > MENU_TTL_H * 3600e3;
+const menuExpired = (c) => !c || c.v !== MENU_VERSION || Date.now() - c.at > MENU_PLAIN_TTL_H * 3600e3;
 
-function cachedMenu(slug, ids) {
+function cachedMenu(slug, ids, ordered = []) {
   const c = GM_getValue(menuKey(slug), null);
-  if (menuExpired(c)) return null;
-  return ids.every((id) => id in c.items) ? c.items : null;
+  if (menuExpired(c) || (ids.length && Date.now() - c.at > MENU_TTL_H * 3600e3)) return null;
+  return ids.every((id) => id in c.items) && ordered.every((n) => c.names?.includes(n)) ? c.items : null;
 }
 
 // Delivery hours from the manifest: { Sunday: [["12:00", "22:30"]], ... }. Stored with the menu, so they cost no
-// request of their own; menus cached before 1.1 carry none until they expire.
+// request of their own; a restaurant without a cached menu has none.
 function deliveryHours(manifest) {
   const svc = (manifest?.RestaurantInfo?.RestaurantOpeningTimes || []).find((s) => /delivery/i.test(s.ServiceType));
   if (!svc) return null;
   return Object.fromEntries((svc.TimesPerDay || []).map((d) => [d.DayOfWeek, (d.Times || []).map((x) => [x.FromLocalTime, x.ToLocalTime])]));
 }
-const cachedHours = (slug) => { const c = GM_getValue(menuKey(slug), null); return menuExpired(c) ? null : c.hours || null; };
 
 function cleanStorage() {
   for (const k of GM_listValues()) {
@@ -479,7 +548,8 @@ function cleanStorage() {
   }
   if (GM_getValue('ld.data', null)?.v !== DATA_VERSION) GM_deleteValue('ld.data');
   if (GM_getValue('ld.claude', null)?.v !== CLAUDE_VERSION) GM_deleteValue('ld.claude');
-  if (!GM_getValue('ld.exportKeys', null)?.keys) GM_deleteValue('ld.exportKeys');
+  if (GM_getValue('ld.export', null)?.v !== CLAUDE_VERSION) GM_deleteValue('ld.export');
+  GM_deleteValue('ld.exportKeys'); // now ld.export
   GM_deleteValue('ld.ordersMode'); // the background-tab fallback is gone
   // Order details saved before the payment method was dropped still carry it.
   for (const k of GM_listValues()) {
@@ -488,7 +558,9 @@ function cleanStorage() {
   }
 }
 
-function indexMenu(items, manifest, wanted) {
+const isDrink = (name, cat) => DRINK_CAT.test(cat) || (DRINK_NAME.test(name) && !/pizza|burger|menü|box/i.test(name));
+
+function indexMenu(items, manifest, wanted, r, ordered) {
   const catOf = new Map();
   for (const cat of (manifest.Menus || []).flatMap((m) => m.Categories || [])) {
     // Category ItemIds match Items[].Id exactly; both may carry a "|<suffix>".
@@ -498,19 +570,54 @@ function indexMenu(items, manifest, wanted) {
     }
   }
   const out = {};
+  const keep = (item, v) => (out[v.Id] ||= {
+    name: v.Name ? `${item.Name}${VARIATION}${v.Name}` : item.Name,
+    desc: (item.Description || '').slice(0, 160),
+    cat: catOf.get(item.Id) || '',
+    base: v.BasePrice,
+    img: item.ImageSources?.[0]?.Path || '', // still with {transformations}, see imgUrl()
+  });
+  const normal = [];
+  let drink = null;
   for (const item of items.Items || []) {
-    for (const v of item.Variations || []) {
-      if (!wanted.has(v.Id) || out[v.Id]) continue;
-      out[v.Id] = {
-        name: v.Name ? `${item.Name} – ${v.Name}` : item.Name,
-        desc: (item.Description || '').slice(0, 160),
-        cat: catOf.get(item.Id) || '',
-        base: v.BasePrice,
-        img: item.ImageSources?.[0]?.Path?.replace('{transformations}', 'c_thumb,w_160/f_auto/q_auto') || '',
-      };
-    }
+    const cat = catOf.get(item.Id) || '';
+    const vars = item.Variations || [];
+    vars.forEach((v) => wanted.has(v.Id) && keep(item, v));
+    // One variation (the cheapest) stands for the item at its normal price.
+    const v = vars.filter((x) => x.BasePrice > 0 && !x.DealOnly).sort((a, b) => a.BasePrice - b.BasePrice)[0];
+    if (!v) continue;
+    // The size ordered before, when the order names one; else the cheapest.
+    const sizes = vars.filter((x) => x.BasePrice > 0 && x.Name && ordered.includes(plainName(item.Name + x.Name)));
+    if (sizes.length) sizes.forEach((x) => { keep(item, x).known = true; });
+    else if (ordered.includes(plainName(item.Name))) keep(item, v).known = true;
+    if (isDrink(item.Name, cat)) {
+      if (!drink || v.BasePrice < drink.v.BasePrice) drink = { item, v };
+    } else if (v.BasePrice >= NORMAL_MIN) normal.push({ item, v, cat, total: basket([{ price: v.BasePrice }], r).total });
+  }
+  if (drink) keep(drink.item, drink.v).cheapDrink = true;
+  // Below the minimum order value every item costs the same in the end, so among equal totals the dearer item is more
+  // food for the money. At most two per menu category, or one page of similar pizzas would fill the list.
+  normal.sort((a, b) => a.total - b.total || b.v.BasePrice - a.v.BasePrice);
+  const perCat = {};
+  let rank = 0;
+  for (const n of normal) {
+    if (rank >= NORMAL_KEEP) break;
+    if ((perCat[n.cat] = (perCat[n.cat] || 0) + 1) > 2) continue;
+    keep(n.item, n.v).rank = ++rank;
   }
   return out;
+}
+
+// Reads one restaurant's menu (2 requests) and caches it. Returns the cache entry.
+async function fetchMenu(r, wanted = new Set()) {
+  const ordered = orderedNames(r);
+  const [items, manifest] = await Promise.all([
+    getJson(`${MENU_CDN}/${r.slug}_de_items.json`), getJson(`${MENU_CDN}/${r.slug}_de_manifest.json`),
+  ]);
+  if (!Array.isArray(items?.Items)) throw new Error(`Items missing in ${r.slug}`);
+  const entry = { v: MENU_VERSION, at: Date.now(), items: indexMenu(items, manifest, wanted, r, ordered), hours: deliveryHours(manifest), names: ordered };
+  GM_setValue(menuKey(r.slug), entry);
+  return entry;
 }
 
 // ---------- data/offers.js ----------
@@ -533,14 +640,40 @@ function priceOffer(offer, mi, base) {
 function toDeal(offer, mi, item) {
   const p = priceOffer(offer, mi, item.base);
   if (!p || p.pct <= 0) return null;
-  const drink = DRINK_CAT.test(item.cat) || (DRINK_NAME.test(item.name) && !/pizza|burger|menü|box/i.test(item.name));
+  const drink = isDrink(item.name, item.cat);
   return {
-    key: `${offer.restaurantId}:${mi.id}:${offer.offerType}`, rid: offer.restaurantId, ...item, ...p,
+    key: `${offer.restaurantId}:${mi.id}:${offer.offerType}`, rid: offer.restaurantId, vid: mi.id, ...item, ...p,
     minSpend: offer.minimumSpendValue?.value ? offer.minimumSpendValue.value / 100 : 0,
     maxQty: offer.maximumRedemptions || null,
     offer: offer.description, type: offer.offerType,
     drink, withDrink: !drink && WITH_DRINK.test(item.name + ' ' + item.desc),
   };
+}
+
+// A menu item without a discount, in the same shape as a deal.
+function toNormal(rid, vid, item) {
+  const drink = isDrink(item.name, item.cat);
+  return {
+    key: `${rid}:${vid}:Normal`, rid, vid, ...item, price: item.base, qty: 1, pct: 0, minSpend: 0, maxQty: null,
+    offer: '', type: 'Normal', drink, withDrink: !drink && WITH_DRINK.test(item.name + ' ' + item.desc),
+  };
+}
+
+// How an offer is written on a card and in the prompt.
+function badge(d) {
+  if (d.type === 'Normal') return '';
+  if (d.type === 'ItemLevelDiscount') return `−${d.pct}%`;
+  if (d.type === 'Bogof' || d.type === 'BogofMixMatch') return '2 für 1';
+  if (d.type === 'FixedPriceBundle') return `${d.qty} für ${euro(d.price)}`;
+  if (d.type === 'FreeItem') return 'Gratis';
+  return d.offer.slice(0, 18);
+}
+
+function condition(d) {
+  if (d.minSpend) return `ab ${euro(d.minSpend)}`;
+  if (d.type === 'FreeItem') return 'mit anderem Produkt';
+  if (d.qty > 1) return `${d.qty} Stück`;
+  return '';
 }
 
 // ---------- data/scan.js ----------
@@ -554,11 +687,11 @@ async function fetchRestaurants(addr) {
   const restaurants = {};
   for (const r of disc.restaurants) {
     if (!r.isOpenNowForDelivery || r.isTemporarilyOffline || r.isTestRestaurant) continue;
-    if (!r.deals?.some((d) => d.offerType !== 'StampCard' && d.offerType !== 'Notification')) continue;
     restaurants[r.id] = {
       id: r.id, name: r.name, slug: r.uniqueName, rating: r.rating?.starRating, eta: r.deliveryEtaMinutes?.rangeUpper,
       mov: r.minimumDeliveryValue, fee: r.deliveryCost, bands: bandsById[r.id]?.bands || null,
       cuisines: (r.cuisines || []).map((c) => c.name), logo: r.logoUrl, km: r.driveDistanceMeters ?? null,
+      onOffer: !!r.deals?.some((d) => d.offerType !== 'StampCard' && d.offerType !== 'Notification'),
     };
   }
   return restaurants;
@@ -584,30 +717,23 @@ async function fetchMenus(restaurants, wantedBy, onStep) {
   const toFetch = [];
   let hoursSeen = 0;
   for (const [id, wanted] of Object.entries(wantedBy)) {
-    const hit = cachedMenu(restaurants[id].slug, [...wanted]);
+    const hit = cachedMenu(restaurants[id].slug, [...wanted], orderedNames(restaurants[id]));
     if (hit) menus[id] = hit; else toFetch.push(id);
   }
   const errors = await pool(toFetch, async (id) => {
-    const slug = restaurants[id].slug;
-    const [items, manifest] = await Promise.all([
-      getJson(`${MENU_CDN}/${slug}_de_items.json`), getJson(`${MENU_CDN}/${slug}_de_manifest.json`),
-    ]);
-    if (!Array.isArray(items?.Items)) throw new Error(`Items missing in ${slug}`);
-    menus[id] = indexMenu(items, manifest, wantedBy[id]);
-    const hours = deliveryHours(manifest);
-    if (hours) hoursSeen++;
-    GM_setValue(menuKey(slug), { v: MENU_VERSION, at: Date.now(), items: menus[id], hours });
+    const entry = await fetchMenu(restaurants[id], wantedBy[id]);
+    menus[id] = entry.items;
+    if (entry.hours) hoursSeen++;
   }, onStep);
   check('api.menu', errors.length <= toFetch.length / 2, `${errors.length}/${toFetch.length} menus failed`);
   if (toFetch.length > errors.length) check('api.hours', hoursSeen > 0, 'no RestaurantInfo.RestaurantOpeningTimes delivery entry in any manifest');
-  for (const id of Object.keys(wantedBy)) restaurants[id].hours = cachedHours(restaurants[id].slug);
   return { menus, fetched: toFetch.length };
 }
 
 async function scan(addr, onProgress) {
   onProgress(0.05);
   const restaurants = await fetchRestaurants(addr);
-  const { offers, requests } = await fetchOffers(Object.keys(restaurants), (d, n) => onProgress(0.05 + 0.35 * d / n));
+  const { offers, requests } = await fetchOffers(Object.keys(restaurants).filter((id) => restaurants[id].onOffer), (d, n) => onProgress(0.05 + 0.35 * d / n));
   const wantedBy = {};
   for (const o of offers) {
     if (!restaurants[o.restaurantId]) continue;
@@ -635,15 +761,67 @@ async function scan(addr, onProgress) {
   return data;
 }
 
-// ---------- data/orders.js ----------
-// Order history, read from what Lieferando shows the user, never from its API:
-// 1. the "Bestellungen" modal (list page + #bestellverlauf) gives id, restaurant, date and total per order;
-// 2. each order's /foodtracker/<id> page is opened in a visible frame under its card, one at a time with a random
-//    pause, and read there (items, fees, total). Never in a hidden or background tab. An order read once is never
-//    opened again.
-// No address, name, order reference or payment method is stored. Summaries live in ld.orders, details in ld.od.<id>, so the
-// list tab and the reader tab never write the same key.
+// ---------- data/menu-fill.js ----------
+// After a scan the restaurants whose menu the scan did not need (no offers today) are read one at a time, with a pause
+// in between, only while the list page is open. What is read stays cached, so closing the page just pauses it.
+const fill = { at: 0, todo: [], tries: {}, failed: 0, total: 0, next: 0, busy: false, errors: 0, me: Math.random().toString(36).slice(2) };
 
+// Above PAY_MAX nothing from the restaurant could pass as a cheap meal, so its menu is not worth two requests.
+const fillWanted = (data) => Object.values(data.restaurants).filter((r) => (r.mov || 0) <= PAY_MAX);
+
+function fillPlan(data) {
+  if (fill.at === data.at) return;
+  const all = fillWanted(data);
+  Object.assign(fill, { at: data.at, total: all.length, errors: 0, tries: {}, failed: 0, todo: all.filter((r) => !cachedMenu(r.slug, [], orderedNames(r))) });
+}
+
+// Called every second by mount.js.
+async function fillTick(data) {
+  if (!data || scanning || fill.busy || Date.now() < fill.next || blockedUntil() > Date.now() || orderJob.tab) return;
+  fillPlan(data);
+  if (!fill.todo.length || fill.errors >= FILL_MAX_ERRORS) return;
+  // One tab at a time; the lock runs out by itself when that tab is closed.
+  const lock = GM_getValue('ld.fillLock', null);
+  if (lock && lock.me !== fill.me && lock.until > Date.now()) return;
+  GM_setValue('ld.fillLock', { me: fill.me, until: Date.now() + 30e3 });
+  const r = fill.todo.shift();
+  // Another tab may have read it meanwhile.
+  if (cachedMenu(r.slug, [], orderedNames(r))) return;
+  fill.busy = true;
+  try {
+    // Offered variations are kept, or the next scan would have to read this menu again.
+    await fetchMenu(r, new Set(data.deals.filter((d) => d.rid === r.id).map((d) => d.vid)));
+    fill.errors = 0;
+  } catch (e) {
+    if (isRateLimit(e)) {
+      GM_setValue('ld.blockedUntil', Date.now() + BLOCK_MIN * 60e3);
+      fill.todo.unshift(r);
+      render();
+    } else {
+      fill.errors++;
+      console.warn('[ld]', e.message);
+      // No menu there: remembered as empty, or every page load would ask again.
+      if (e.status === 404) GM_setValue(menuKey(r.slug), { v: MENU_VERSION, at: Date.now(), items: {}, hours: null, names: orderedNames(r) });
+      // Anything else gets one more try, after all the others.
+      else if ((fill.tries[r.slug] = (fill.tries[r.slug] || 0) + 1) < 2) fill.todo.push(r);
+      else fill.failed++;
+      check('api.menu', fill.errors < FILL_MAX_ERRORS, `${fill.errors} menus in a row failed`);
+    }
+  }
+  const [lo, hi] = FILL_GAP;
+  fill.next = Date.now() + (lo + Math.random() * (hi - lo)) * 1000;
+  fill.busy = false;
+}
+
+function fillText(data) {
+  if (!data) return '';
+  fillPlan(data);
+  const vars = { d: fill.total - fill.todo.length - fill.failed - (fill.busy ? 1 : 0), t: fill.total };
+  if (fill.errors >= FILL_MAX_ERRORS || (!fill.todo.length && fill.failed)) return t('fillStopped', vars);
+  return fill.todo.length || fill.busy ? t('fillRun', vars) : t('fillDone', vars);
+}
+
+// ---------- data/orders/parse.js ----------
 const MONTHS = ['januar', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'];
 const money = (s) => {
   const m = String(s).match(/(-?)\s?(\d{1,3}(?:\.\d{3})*,\d{2})\s*€/);
@@ -667,6 +845,15 @@ function orderDate(s) {
   return d.getTime();
 }
 
+// ---------- data/orders/store.js ----------
+// Order history, read from what Lieferando shows the user, never from its API:
+// 1. the "Bestellungen" modal (list page + #bestellverlauf) gives id, restaurant, date and total per order;
+// 2. each order's /foodtracker/<id> page is opened in a visible frame under its card, one at a time with a random
+//    pause, and read there (items, fees, total). Never in a hidden or background tab. An order read once is never
+//    opened again.
+// No address, name, order reference or payment method is stored. Summaries live in ld.orders, details in ld.od.<id>, so the
+// list tab and the reader tab never write the same key.
+
 const ordersStore = () => {
   const o = GM_getValue('ld.orders', null);
   return o?.v === ORDERS_VERSION ? o : { v: ORDERS_VERSION, list: {} };
@@ -675,6 +862,19 @@ const orderDetail = (id) => GM_getValue('ld.od.' + id, null);
 
 const recentOrders = () => Object.values(ordersStore().list).sort((a, b) => b.at - a.at).slice(0, ORDER_LIMIT);
 
+const plainName = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+// How often each item was ordered at this restaurant: plain name -> count. Matched by slug, else by restaurant name.
+function orderedAt(r) {
+  const out = {};
+  for (const o of recentOrders()) {
+    const d = orderDetail(o.id);
+    if (!d || (d.slug ? d.slug !== r.slug : plainName(d.rest || o.rest) !== plainName(r.name))) continue;
+    for (const i of d.items) out[plainName(i.name)] = (out[plainName(i.name)] || 0) + i.qty;
+  }
+  return out;
+}
+const orderedNames = (r) => Object.keys(orderedAt(r));
+
 function ordersSummary() {
   const list = recentOrders();
   const read = list.filter((o) => orderDetail(o.id));
@@ -682,6 +882,7 @@ function ordersSummary() {
   return { total: list.length, read: read.length, failed: failed.length, todo: list.length - read.length - failed.length };
 }
 
+// ---------- data/orders/modal.js ----------
 // Called on every DOM change; writes only when the modal shows an order that is new or changed.
 function captureOrderList() {
   if (!document.querySelector('[data-qa="subpage-modal-account-orders"]')) return;
@@ -708,6 +909,10 @@ function captureOrderList() {
   render();
 }
 
+const ordersModal = () => document.querySelector('[data-qa="subpage-modal-account-orders"]');
+const orderCard = (id) => document.querySelector(`[data-qa="order-card-item-${id}"]`);
+
+// ---------- data/orders/page.js ----------
 // Looks inside open shadow roots too: the order pages are built from pie-* web components.
 function deepAll(sel, root = document, out = []) {
   out.push(...root.querySelectorAll(sel));
@@ -753,6 +958,7 @@ function readOrderPage() {
   }, 1000);
 }
 
+// ---------- data/orders/queue.js ----------
 // The queue runs only while the Bestellungen modal is open, in one tab at a time (ld.ordersLock). It opens one
 // order page in a frame under that order's card, waits for its detail
 // or ORDER_TIMEOUT, closes it, pauses ORDER_GAP seconds and takes the next. Each try is counted before the
@@ -814,9 +1020,6 @@ function finishOrder() {
   checkServiceFee();
 }
 
-const ordersModal = () => document.querySelector('[data-qa="subpage-modal-account-orders"]');
-const orderCard = (id) => document.querySelector(`[data-qa="order-card-item-${id}"]`);
-
 function openNextOrder() {
   const o = nextOrders()[0];
   if (!o || !ordersModal() || GM_getValue('ld.ordersPaused', false)) return finishOrder();
@@ -863,55 +1066,108 @@ function feeFor(bands, subtotalCents, fallback) {
 // 14,92 € -> 0,74 € (74.6 cents cut, not rounded; checked against a real basket).
 const serviceFee = (subtotal) => Math.min(SERVICE_MAX, Math.floor(Math.round(subtotal * 100) * SERVICE_RATE + 1e-9) / 100);
 
-// Cheapest total for this deal alone: the minimum order value has to be reached, then delivery and service fee are added.
-function basket(deal, r) {
-  const floor = Math.max(deal.price, r.mov || 0, deal.minSpend || 0);
+// Cheapest total for these items together: the minimum order value has to be reached, then delivery and service fee
+// are added.
+function basket(items, r) {
+  const sum = items.reduce((s, d) => s + d.price, 0);
+  const floor = Math.max(sum, r.mov || 0, ...items.map((d) => d.minSpend || 0));
   const fee = feeFor(r.bands, Math.round(floor * 100), r.fee || 0);
   const service = serviceFee(floor);
-  return { total: +(floor + fee + service).toFixed(2), gap: +(floor - deal.price).toFixed(2), fee, service };
+  return { total: +(floor + fee + service).toFixed(2), gap: +(floor - sum).toFixed(2), fee, service };
 }
 
-function passesDrink(d, mode, isDrink = d.drink) {
-  if (mode === 'none') return !isDrink && !d.withDrink;
-  if (mode === 'with') return isDrink || d.withDrink;
-  return true;
+// ---------- logic/rows.js ----------
+// What the restaurant's menu says an item is. `sure`: its category names it; otherwise it is only our guess and the
+// AI's word replaces it.
+function menuKind(d) {
+  if (d.drink) return { kind: 'drink', sure: DRINK_CAT.test(d.cat) };
+  return SIDE_CAT.test(d.cat) ? { kind: 'side', sure: true } : { kind: 'meal', sure: false };
 }
 
-// Other deals of the same restaurant that fill the gap to the minimum order value.
-function fillers(deal, all, gap, drinkMode) {
-  if (gap <= 0) return [];
-  const pick = [];
-  let left = gap;
-  // Free items add nothing towards the minimum order value.
-  const candidates = all.filter((d) => d.rid === deal.rid && d.key !== deal.key && d.price > 0 && passesDrink(d, drinkMode))
-    .sort((a, b) => b.pct - a.pct || a.price - b.price);
-  for (const d of candidates) {
-    if (left <= 0 || pick.length >= 3) break;
-    pick.push(d);
-    left -= d.price;
+const dishName = (d) => d.name.split(VARIATION)[0];
+
+// The rows for the prompt: what was ordered before, a drink cheaper than the one on offer, one dish of every
+// restaurant, then discounts and a few normal-price items per restaurant. When there is too much, the dearest totals
+// drop out.
+function exportItems(data) {
+  const totals = new Map();
+  const total = (d) => totals.get(d) ?? (totals.set(d, basket([d], data.restaurants[d.rid]).total), totals.get(d));
+  const byTotal = (a, b) => total(a) - total(b);
+  const onOffer = new Set(data.deals.map((d) => `${d.rid}:${d.vid}`));
+  const drinkOffer = {};
+  for (const d of data.deals) if (d.drink) drinkOffer[d.rid] = Math.min(drinkOffer[d.rid] ?? Infinity, d.price / d.qty);
+  const always = [], normal = [], counts = {};
+  let asked = 0, found = 0;
+  for (const r of Object.values(data.restaurants)) {
+    const c = GM_getValue(menuKey(r.slug), null);
+    if (menuExpired(c)) continue;
+    counts[r.id] = orderedAt(r);
+    r.hours = c.hours;
+    asked += c.names?.length || 0;
+    const items = Object.entries(c.items).filter(([, i]) => i.base > 0);
+    found += items.filter(([, i]) => i.known).length;
+    const free = items.filter(([vid]) => !onOffer.has(`${r.id}:${vid}`));
+    const rest = [];
+    for (const [vid, i] of free) {
+      const d = toNormal(r.id, vid, i);
+      if (i.known || (i.cheapDrink && i.base < drinkOffer[r.id])) always.push(d);
+      else if (i.rank) rest.push(d);
+    }
+    rest.sort((x, y) => x.rank - y.rank).slice(0, NORMAL_PER_REST).forEach((d, n) => normal.push({ d, n }));
   }
-  return pick;
+  check('orders.match', asked < 5 || found, `${asked} ordered items, none found in the restaurants' menus`);
+  // Every restaurant's best candidate comes before anybody's second.
+  const normals = normal.sort((a, b) => a.n - b.n || byTotal(a.d, b.d)).map((x) => x.d);
+  const deals = [...data.deals].sort(byTotal);
+  const isMeal = (d) => menuKind(d).kind === 'meal';
+  const covered = new Set(always.filter(isMeal).map((d) => d.rid));
+  const first = new Map();
+  for (const d of [...deals, ...normals]) {
+    if (isMeal(d) && !covered.has(d.rid) && !(first.has(d.rid) && total(first.get(d.rid)) <= total(d))) first.set(d.rid, d);
+  }
+  const room = Math.max(0, CLAUDE_LIMIT - always.length);
+  const firsts = new Set([...first.values()].sort(byTotal).slice(0, room));
+  const left = room - firsts.size;
+  const moreNormals = normals.filter((d) => !firsts.has(d));
+  const keepFree = Math.min(moreNormals.length, Math.max(0, NORMAL_ROWS - (normals.length - moreNormals.length)));
+  const moreDeals = deals.filter((d) => !firsts.has(d)).slice(0, Math.max(0, left - keepFree));
+  const rows = [...always, ...firsts, ...moreDeals, ...moreNormals.slice(0, left - moreDeals.length)];
+  for (const d of rows) {
+    const n = counts[d.rid] || {};
+    d.ordered = n[plainName(d.name)] || n[plainName(dishName(d))] || 0;
+  }
+  // By restaurant, alphabetically, so branches of a chain are neighbours; inside, sizes of a dish stay together at the
+  // place of the cheapest one.
+  const best = new Map();
+  const dish = (d) => `${d.rid}:${dishName(d)}`;
+  for (const d of rows) best.set(dish(d), Math.min(best.get(dish(d)) ?? Infinity, total(d)));
+  const name = (d) => data.restaurants[d.rid].name;
+  const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  return rows.sort((a, b) => name(a).localeCompare(name(b), 'de') || cmp(a.rid, b.rid)
+    || best.get(dish(a)) - best.get(dish(b)) || cmp(dishName(a), dishName(b)) || byTotal(a, b));
 }
 
-// ---------- logic/claude.js ----------
-// Claude decides the sections; code only supplies data and computed totals.
+// Restaurant numbers in the prompt (R0, R1, …) are positions in this list.
+const exportRests = (items) => [...new Set(items.map((d) => d.rid))];
+
+const roundId = (at) => at.toString(36);
+
+// Copying again in the same round gives the same rows, so an answer to either copy fits.
+function roundRows(data) {
+  let exp = GM_getValue('ld.export', null);
+  if (exp?.v !== CLAUDE_VERSION || exp.at !== data.at) {
+    exp = { v: CLAUDE_VERSION, at: data.at, items: exportItems(data) };
+    // exportItems added the opening hours. Another tab may have scanned since: never put older data over newer.
+    if (GM_getValue('ld.data', null)?.at === data.at) GM_setValue('ld.data', data);
+    GM_setValue('ld.export', exp);
+  }
+  return exp.items;
+}
+
+// ---------- logic/prompt.js ----------
+// The AI decides tiers, themes and combinations; code only supplies data and computed totals.
 // Prompt layout follows Anthropic's prompting guide: long data first in XML tags, instructions and format last.
-// Ids in the prompt are row indexes; the mapping to deal keys is stored with the export.
-
-function badge(d) {
-  if (d.type === 'ItemLevelDiscount') return `−${d.pct}%`;
-  if (d.type === 'Bogof' || d.type === 'BogofMixMatch') return '2 für 1';
-  if (d.type === 'FixedPriceBundle') return `${d.qty} für ${euro(d.price)}`;
-  if (d.type === 'FreeItem') return 'Gratis';
-  return d.offer.slice(0, 18);
-}
-
-function condition(d) {
-  if (d.minSpend) return `ab ${euro(d.minSpend)}`;
-  if (d.type === 'FreeItem') return 'mit anderem Produkt';
-  if (d.qty > 1) return `${d.qty} Stück`;
-  return '';
-}
+// Ids in the prompt are row indexes into ld.export.items, which is also everything the section can show.
 
 // Past orders as two small tables: which restaurants and which items get ordered. Cuisines come from the scan when the
 // restaurant is still in it (matched by slug, else by name).
@@ -948,61 +1204,108 @@ ${dRows.join('\n')}
 `;
 }
 
-function claudeExport(data) {
-  const rows = [...data.deals].sort((a, b) => basket(a, data.restaurants[a.rid]).total - basket(b, data.restaurants[b.rid]).total).slice(0, CLAUDE_LIMIT);
-  GM_setValue('ld.exportKeys', { at: data.at, keys: rows.map((d) => d.key) });
+function dataBlock(data, items) {
   const clean = (s) => String(s).replace(/[\t\n]+/g, ' ');
-  const lines = rows.map((d, i) => {
+  const out = [];
+  let rid = null, dish = null, no = -1;
+  items.forEach((d, i) => {
     const r = data.restaurants[d.rid];
-    const b = basket(d, r);
-    return [i, d.name, r.name, r.cuisines.join('/'), d.cat, d.price.toFixed(2), (d.base * d.qty).toFixed(2), badge(d), condition(d),
-      b.total.toFixed(2), b.gap.toFixed(2), b.fee.toFixed(2), d.drink ? 'drink' : d.withDrink ? 'incl-drink' : ''].map(clean).join('\t');
+    if (d.rid !== rid) {
+      rid = d.rid; dish = null; no++;
+      out.push('', `## R${no} ${[r.name, r.cuisines.join('/'), `minimum order ${(r.mov || 0).toFixed(2)}`, `delivery ${basket([], r).fee.toFixed(2)}`,
+        r.km != null && `${(r.km / 1000).toFixed(1)} km`].filter(Boolean).map(clean).join(' | ')}`);
+    }
+    if (dishName(d) !== dish) {
+      dish = dishName(d);
+      const n = items.filter((x) => x.rid === rid && dishName(x) === dish).length;
+      if (n > 1) out.push(`${clean(dish)} (one dish, ${n} offers or sizes):`);
+    }
+    const b = basket([d], r);
+    out.push([i, d.name, d.cat, menuKind(d).kind + (d.withDrink ? '+drink' : ''), d.price.toFixed(2), (d.base * d.qty).toFixed(2), badge(d), condition(d),
+      b.total.toFixed(2), b.gap.toFixed(2), d.ordered || ''].map(clean).join('\t'));
   });
   return `<data>
-id\titem\trestaurant\tcuisine\tmenu_category\tprice_eur\tregular_eur\toffer\tcondition\tbasket_total_eur\tmin_order_gap_eur\tdelivery_eur\tdrink
-${lines.join('\n')}
-</data>
+id\titem\tmenu_category\ttype\tprice_eur\tregular_eur\toffer\tcondition\tbasket_total_eur\tmin_order_gap_eur\ttimes_i_ordered_it
+${out.join('\n')}
+</data>`;
+}
+
+function claudeExport(data) {
+  return `${dataBlock(data, roundRows(data))}
 
 ${orderHistory(data)}<context>
-Today is ${new Date().toLocaleDateString('de-DE')}. The data above lists every current discount from delivery restaurants near me, including drinks and free-item offers.
-I want to eat well for as little money as possible: a full meal for about 4 € is a great find. basket_total_eur is what I really pay for that item alone, already including the minimum order value, the delivery fee and Lieferando's service fee, so compare deals by it, not by price_eur. min_order_gap_eur is how much more I must add to reach the minimum order. All numbers are computed exactly; never recompute them.
-When <order_history> is present, it shows what I actually like: lean towards those restaurants, dishes and cuisines, and towards new places that are similar to them.
-The result becomes the sections of a deals page that I scan quickly, so each section must be easy to grasp at a glance.
+Today is ${new Date().toLocaleDateString('de-DE')}. The data above lists, grouped by restaurant, the current discounts from delivery restaurants near me, including drinks and free-item offers, and also items at their normal price (empty offer column): what I ordered before and the best-value dishes of each restaurant.
+I want to eat well for as little money as possible: a full meal for about 4 € is a great find. basket_total_eur is what I really pay for that item alone, already including the minimum order value, the delivery fee and Lieferando's service fee, so compare by it, not by price_eur or by the size of the discount: a normal 10 € menu can beat one reduced from 20 € to 10 €. min_order_gap_eur is how much more I must add to reach the minimum order; adding something up to that amount costs me nothing extra. All numbers are computed exactly; never recompute them.
+When <order_history> is present, it shows what I actually like: lean towards those restaurants, dishes and cuisines, and towards new places that are similar to them. Something I often order may be rated well at its normal price.
+The result becomes a page that I scan quickly: tabs for all products and for the discounted ones, each split into your three tiers, plus your themes.
 </context>
 
 <instructions>
-1. Decide the sections yourself, 5 or 6 in total. The first one is the best picks: the 8–12 deals I should look at first, at most one per restaurant, weighing price and my order history. Do not make a section with all deals; the page adds that itself.
-2. The other sections are your own themes, not Lieferando's cuisines or menu categories. When <order_history> is present, one of them is the food I like, built from what I order (for example döner, burgers, chicken dishes). Add a niche theme when something in today's data stands out, for example great deals above 20 € or something seasonal. Only create a section when it has at least 3 strong items; an item may appear in several sections.
-3. Section titles: ${LANG_NAME[lang()]}, at most 4 words, plain text without emoji.
-4. Order the items in each section best first.
-5. Tag every item id from the data exactly once: "meal" (a full meal for one person or more), "side" (side dish, dip, snack, dessert, small item) or "drink".
+The grouping, the ready-made types and the steps below exist only to get you to the answer faster. They are help, not strict rules: when you see a quicker way to an equally good result, take it. Strict are only the output format, correct ids, and that meals of a combination come from the same restaurant.
+
+1. Chains first: when several branches of the same chain are listed (they are neighbours in the list), decide on one and leave the others out of everything. Prefer the branch with the discounts; when that does not decide it, the one with the lower totals, then the lower delivery fee or shorter distance. Put the R numbers of the branches you drop into "skip". Different restaurants that only sound alike are not a chain.
+2. "type" is already filled in from the restaurant's own menu, so do not classify again. Only where you are sure it is wrong, put the id into "types" under what it really is: "meal" (filling on its own), "side" (side dish, dip, snack, dessert, small item) or "drink". A small burger listed as a side may really be one: when in doubt, leave it.
+3. Rate the meals in three tiers: "top" (must not be missed today, 4 to 12 items, fewer or none on a weak day), "good" (10 to 25) and "ok" (not bad, 10 to 30). Best first inside each tier, an id in one tier only, at most two per restaurant in "top". Include discounted and normal-price items alike. Offers or sizes of one dish are listed together: judge them as one dish and rate only the best one or two. Leave the rest unrated. The page shows sides and drinks apart from meals, so rate those only as part of a combination (step 4).
+4. Small discounted things are not worth an order by themselves. For a side or drink whose offer is really attractive, make a combination: "add" is its id, "with" are the 3 meals from the SAME restaurant (same group in the list) that fit it best (fewer if there are not 3), the best first, and "tiers" rates each of these meals together with it: 1 top, 2 good, 3 ok. 15 combinations is the upper limit, not a goal: few or none is normal, never fill up with weak ones. If the restaurant has a normal-price drink that is cheaper than the discounted one, use the cheaper one as "add". To place a combination in a tier list or theme, put its "add" id there.
+5. Make 2 to 4 themes of your own, not Lieferando's cuisines or menu categories. When <order_history> is present, the first is the food I like, built from what I order. Add a niche theme when something in today's data stands out. Only when it has at least 3 strong items; an item may appear in several themes. Do not make themes for all products or all discounts; the page has those.
+6. Theme titles: ${LANG_NAME[lang()]}, at most 4 words, plain text without emoji.
 </instructions>
 
 <examples>
 These show the shape only; write the titles in the language asked for above.
-<example>{"title":"Best picks","ids":[12,40,7]}</example>
+<example>{"add":99,"with":[12,40,7],"tiers":[1,2,2]}</example>
 <example>{"title":"Your burger favourites","ids":[3,18,22]}</example>
-<example>{"title":"Big deals above 20 €","ids":[51,9,64]}</example>
+<example>{"title":"Filling under 12 €","ids":[51,99,64]}</example>
 </examples>
 
 <output_format>
-Respond directly with only this JSON object, no preamble, no code fence:
-{"sections":[{"title":"Best picks","ids":[12,40,7]}],"meal":[12,40],"side":[7],"drink":[99]}
+Your whole answer is one Markdown code block (three backticks, language json) containing only this JSON object, so that I can copy it with one click. No text before or after it, and never the JSON as plain text. Copy "round" exactly:
+\`\`\`json
+{"round":"${roundId(data.at)}","top":[12,99],"good":[40],"ok":[7],"combos":[{"add":99,"with":[12,40,7],"tiers":[1,2,2]}],"themes":[{"title":"Your burger favourites","ids":[3,18,22]}],"types":{"meal":[],"side":[51],"drink":[]},"skip":[8]}
+\`\`\`
 </output_format>`;
+}
+
+// ---------- logic/answer.js ----------
+// Restaurant ids of the chain branches the AI dropped. One counts only when a restaurant starting with the same word
+// stays, so a wrong number cannot hide a restaurant that has no other branch.
+function skippedBranches(list, items) {
+  const rests = GM_getValue('ld.data', null)?.restaurants || {};
+  const rids = exportRests(items);
+  const nos = new Set((Array.isArray(list) ? list : []).map((x) => String(x).match(/^R?(\d+)$/i)?.[1]).filter(Boolean).map(Number));
+  const word = (rid) => (rests[rid]?.name || '').toLowerCase().split(/[\s-]+/)[0];
+  const staying = new Set(rids.filter((_, n) => !nos.has(n)).map(word));
+  return rids.filter((rid, n) => nos.has(n) && word(rid) && staying.has(word(rid)));
 }
 
 function claudeImport(text) {
   const start = text.indexOf('{'), end = text.lastIndexOf('}');
   if (start < 0 || end < start) throw new Error('no JSON object found');
   const json = JSON.parse(text.slice(start, end + 1));
-  if (!Array.isArray(json.sections)) throw new Error('"sections" missing');
-  const exp = GM_getValue('ld.exportKeys', null);
-  if (!exp?.keys) throw new Error('copy the prompt first');
-  const toKeys = (ids) => (Array.isArray(ids) ? ids : []).map((i) => exp.keys[i]).filter(Boolean);
+  const exp = GM_getValue('ld.export', null);
+  if (exp?.v !== CLAUDE_VERSION) throw new Error('copy the prompt first');
+  // Ids are row numbers: an answer to an older prompt would silently point at other dishes.
+  if (!json.round) throw new Error('"round" missing');
+  if (json.round !== roundId(exp.at)) throw new Error(t('oldAnswer'));
+  if (![json.top, json.good, json.ok].some((x) => Array.isArray(x) && x.length)) throw new Error('"top", "good" and "ok" missing');
+  // Only digits count as an id: Number(null) would be row 0.
+  const num = (x) => (/^\d+$/.test(x) ? +x : NaN);
+  const ids = (list) => [...new Set((Array.isArray(list) ? list : []).map(num))].filter((i) => exp.items[i]);
+  const combos = [];
+  for (const c of Array.isArray(json.combos) ? json.combos : []) {
+    const addId = num(c?.add), add = exp.items[addId];
+    if (!add || !Array.isArray(c.with) || combos.some((x) => x.add === addId)) continue;
+    // Only meals of the same restaurant can be in one order.
+    const meals = c.with.map((id, n) => ({ id: num(id), tier: [0, 1, 2].includes(c.tiers?.[n] - 1) ? c.tiers[n] - 1 : null }))
+      .filter((m, n, all) => exp.items[m.id]?.rid === add.rid && m.id !== addId && all.findIndex((x) => x.id === m.id) === n).slice(0, 3);
+    if (meals.length) combos.push({ add: addId, meals });
+  }
   GM_setValue('ld.claude', {
     v: CLAUDE_VERSION, basedOn: exp.at, at: Date.now(),
-    sections: json.sections.map((s) => ({ title: String(s.title || '').slice(0, 40), keys: toKeys(s.ids) })).filter((s) => s.keys.length),
-    meal: toKeys(json.meal), side: toKeys(json.side), drink: toKeys(json.drink),
+    tiers: [ids(json.top), ids(json.good), ids(json.ok)], combos,
+    themes: (Array.isArray(json.themes) ? json.themes : []).map((s) => ({ title: String(s?.title || '').slice(0, 40), ids: ids(s?.ids) })).filter((s) => s.title && s.ids.length),
+    types: { meal: ids(json.types?.meal), side: ids(json.types?.side), drink: ids(json.types?.drink) },
+    skip: skippedBranches(json.skip, exp.items),
   });
 }
 
@@ -1127,13 +1430,15 @@ function readerBubble(o, url) {
   return bubble;
 }
 
-// ---------- ui/section.js ----------
+// ---------- ui/state.js ----------
 // A "round" is one scan plus the Claude answer made from it. It is valid for ROUND_MIN minutes after the scan;
 // then the section hides the deals until the user restarts from the ring (or picks "show anyway").
 // Deals show only when the round is complete: scanned, prompt copied, answer applied.
-const FILTER_DEFAULT = { pay: [0, PAY_MAX], fee: [0, FEE_MAX], mov: [0, MOV_MAX], drink: 'all', sort: 'claude', dir: 1 };
+const FILTER_DEFAULT = { pay: [0, PAY_MAX], fee: [0, FEE_MAX], mov: [0, MOV_MAX], kind: 'meal', drink: 'all', sort: 'claude', dir: 1 };
 const state = {
-  progress: null, message: '', drawer: false, pair: 0, page: {}, anim: 0, anywayFor: 0,
+  progress: null, message: '', drawer: false, anywayFor: 0,
+  tab: 'all', sub: null, page: {}, // sub: -1 all, 0-2 a tier, null the best tier that has something
+  shown: {}, // combination -> its meals in the order picked, the shown one first
   f: { ...FILTER_DEFAULT, ...GM_getValue('ld.filters', {}) },
 };
 let section = null;
@@ -1143,36 +1448,73 @@ const claudeResult = () => {
   const c = GM_getValue('ld.claude', null);
   return c?.v === CLAUDE_VERSION ? c : null;
 };
+const exported = () => {
+  const e = GM_getValue('ld.export', null);
+  return e?.v === CLAUDE_VERSION ? e : null;
+};
 const minutesLeft = (data) => Math.max(0, Math.ceil(ROUND_MIN - (Date.now() - data.at) / 60e3));
 
 // 0 scan, 1 copy the prompt, 2 paste the answer, 3 ready.
 function stage(data) {
   if (!data || state.progress != null) return 0;
-  const c = claudeResult();
-  if (c && c.basedOn === data.at) return 3;
-  return GM_getValue('ld.exportKeys', null)?.at === data.at ? 2 : 1;
+  if (exported()?.at !== data.at) return 1;
+  return claudeResult()?.basedOn === data.at ? 3 : 2;
 }
+
+const resetView = () => Object.assign(state, { tab: 'all', sub: null, page: {}, shown: {} });
 
 function restart() {
   GM_deleteValue('ld.claude');
-  GM_deleteValue('ld.exportKeys');
+  GM_deleteValue('ld.export');
   state.anywayFor = 0;
   state.message = '';
-  state.pair = 0;
-  state.page = {};
+  resetView();
   refresh(true);
 }
 
+const roundData = () => {
+  const addr = readAddress();
+  const raw = GM_getValue('ld.data', null);
+  return raw && addr && raw.v === DATA_VERSION && raw.addr === addr.id ? raw : null;
+};
+const isExpired = (data) => !!data && state.progress == null && minutesLeft(data) === 0 && state.anywayFor !== data.at;
+
+// ---------- ui/photo.js ----------
+const imgUrl = (path, w) => path.replace('{transformations}', `c_thumb,w_${w}/f_auto/q_auto`);
+
 // Dish photo, then the restaurant logo, then a plain tile with the restaurant name: some menu image URLs do not load.
-function photo(d, r) {
+function photo(d, r, w = 600) {
   const fallback = () => el('div', { className: 'ld-img ld-noimg' }, r.name);
-  const srcs = [d.img, r.logo].filter(Boolean);
+  const srcs = [d.img && imgUrl(d.img, w), r.logo].filter(Boolean);
   if (!srcs.length) return fallback();
   const img = el('img', { className: 'ld-img', src: srcs.shift(), loading: 'lazy', alt: '' });
   img.onerror = () => (srcs.length ? (img.src = srcs.shift()) : img.replaceWith(fallback()));
   return img;
 }
 
+// The new photo pushes the old one out from the right with a thin seam; everything else on the card changes at once.
+// A click during the slide rebuilds the card, so nothing of an unfinished one is left.
+function slidePhoto(pic, old, thumb) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const now = pic.querySelector('.ld-img');
+  // The big photo may still be loading: its small version, already on screen in the tile, shows until then.
+  if (thumb) now.style.background = `center / cover url("${thumb}")`;
+  const fresh = now.cloneNode(true);
+  if (fresh.tagName === 'IMG') fresh.loading = 'eager';
+  const column = el('div', { className: 'ld-fx' }, fresh);
+  const seam = el('div', { className: 'ld-fx ld-seam' });
+  old.classList.add('ld-fx');
+  now.after(old, column, seam);
+  const w = pic.clientWidth;
+  const opts = { duration: 340, easing: 'cubic-bezier(.4,.1,.2,1)', fill: 'both' };
+  const x = (v) => ({ transform: `translateX(${v}px)` });
+  old.animate([x(0), x(-w / 2)], opts);
+  fresh.animate([x(w / 2), x(0)], opts);
+  column.animate([{ clipPath: `inset(0 0 0 ${w}px)` }, { clipPath: 'inset(0 0 0 0px)' }], opts);
+  seam.animate([x(w), x(-2)], opts).onfinish = () => [old, column, seam].forEach((n) => n.remove());
+}
+
+// ---------- ui/card.js ----------
 // Closing time of the delivery window that contains now (restaurant local time = browser time in Germany).
 // A window ending at or after midnight ("02:00" < "12:00") closes on the next day.
 function closesAt(r, now = new Date()) {
@@ -1202,14 +1544,54 @@ function closing(r) {
   return el('span', { className: at - Date.now() <= 60 * 60e3 ? 'ld-closing ld-soon' : 'ld-closing' }, t('closes', { x: hhmm }));
 }
 
-function card(d, data) {
-  const r = data.restaurants[d.rid];
-  const b = basket(d, r);
+// An entry is what one card shows: { id, meals: [{ d, tier }], add, note }. `add` is the small item of a combination;
+// then `meals` holds up to three meals to choose from.
+const entryItems = (e, meal = e.meals[0]) => (e.add ? [meal.d, e.add] : [meal.d]);
+const entryRest = (e, data) => data.restaurants[e.meals[0].d.rid];
+const shownMeals = (e) => (state.shown[e.id] || e.meals.map((_, i) => i)).map((i) => e.meals[i]);
+
+const qtyPrefix = (d) => (d.qty > 1 ? t('qty', { n: d.qty }) : '');
+
+// Three-part line on the card's top edge plus the paper tag.
+const tierMark = (tier) => [
+  el('span', { className: `ld-tl t${tier}`, ariaHidden: 'true' }, [0, 1, 2].map((i) => el('i', { className: i < 3 - tier ? 'f' : '' }))),
+  el('span', { className: `ld-tt t${tier}` }, t('tier' + tier)),
+];
+
+function priceRow(d, note) {
   const free = d.type === 'FreeItem';
-  return el('a', { className: 'ld-card', href: `/speisekarte/${r.slug}`, target: '_blank', title: d.name },
-    photo(d, r),
+  return el('div', { className: 'ld-p' },
+    d.pct > 0 && el('span', { className: 'ld-tag' }, badge(d)),
+    d.pct > 0 && el('s', {}, euro(d.base * (free ? 1 : d.qty))),
+    !free && el('span', { className: 'ld-price' }, qtyPrefix(d) + euro(d.price)),
+    free && condition(d) && el('span', { className: 'ld-cond' }, condition(d)),
+    d.ordered > 0 && el('span', { className: 'ld-cond' }, t('ordered', { n: d.ordered })),
+    d.withDrink && el('span', { className: 'ld-cond' }, t('withDrink')),
+    note && el('span', { className: 'ld-cond', title: note }, note));
+}
+
+function addRow(d, r) {
+  const price = d.price ? euro(d.price) : t('free');
+  return el('div', { className: 'ld-add' }, photo(d, r, 160), el('span', { className: 'ld-an', title: d.name }, `+ ${qtyPrefix(d)}${d.name}`),
+    d.pct > 0 ? [el('s', {}, euro(d.base * d.qty)), el('span', { className: 'ld-tag' }, price)] : el('b', {}, price));
+}
+
+function cardParts(e, data, mark, onpick) {
+  const r = entryRest(e, data);
+  const [meal, ...alts] = shownMeals(e);
+  const d = meal.d;
+  const b = basket(entryItems(e, meal), r);
+  return [
+    // The link covers the card and sits beside the buttons: buttons inside a link are not valid HTML.
+    el('a', { className: 'ld-link', href: `/speisekarte/${r.slug}`, target: '_blank', title: d.name, ariaLabel: `${d.name}, ${r.name}` }),
+    el('div', { className: 'ld-pic' }, photo(d, r), mark && meal.tier != null && tierMark(meal.tier),
+      alts.length > 0 && el('div', { className: 'ld-alts' }, alts.map((m, i) => {
+        const sum = euro(basket(entryItems(e, m), r).total);
+        const label = t('swapTo', { x: m.d.name, y: sum });
+        return el('button', { className: 'ld-alt', title: label, ariaLabel: label, onclick: () => onpick(i + 1) }, photo(m.d, r, 160), el('span', {}, sum));
+      }))),
     el('div', { className: 'ld-body' },
-      el('div', { className: 'ld-n' }, d.name),
+      el('div', { className: e.add ? 'ld-n ld-one' : 'ld-n' }, d.name),
       el('div', { className: 'ld-meta-row' },
         el('span', { className: 'ld-rn' }, r.name),
         r.rating != null && el('span', {}, `★ ${r.rating}`),
@@ -1217,18 +1599,31 @@ function card(d, data) {
         el('span', {}, `Min. ${euro(r.mov || 0)}`),
         el('span', {}, b.fee ? t('delivery', { x: euro(b.fee) }) : t('freeDelivery')),
         closing(r)),
-      el('div', { className: 'ld-p' },
-        el('span', { className: 'ld-tag' }, badge(d)),
-        el('s', {}, euro(d.base * (free ? 1 : d.qty))),
-        !free && el('span', { className: 'ld-price' }, (d.qty > 1 ? t('qty', { n: d.qty }) : '') + euro(d.price)),
-        free && condition(d) && el('span', { className: 'ld-cond' }, condition(d)),
-        d.withDrink && el('span', { className: 'ld-cond' }, t('withDrink'))),
-      el('div', { className: 'ld-total' }, el('span', {}, t('total')), el('span', {}, euro(b.total)))));
+      priceRow(d, e.note),
+      e.add && addRow(e.add, r),
+      el('div', { className: 'ld-total' }, el('span', {}, t('total')), el('span', {}, euro(b.total)))),
+  ];
 }
 
-const cols = () => { const w = section?.clientWidth || 1000; return w >= 1100 ? 4 : w >= 720 ? 3 : 2; };
+function card(e, data, mark) {
+  const node = el('div', { className: 'ld-card' });
+  const fill = () => node.replaceChildren(...cardParts(e, data, mark, pick));
+  // Another meal takes the big photo's place; the one shown so far moves into its tile.
+  const pick = (k) => {
+    const order = [...(state.shown[e.id] || e.meals.map((_, i) => i))];
+    [order[0], order[k]] = [order[k], order[0]];
+    state.shown[e.id] = order;
+    const old = node.querySelector('.ld-pic > .ld-img');
+    const thumb = node.querySelectorAll('.ld-alt')[k - 1].querySelector('img')?.currentSrc;
+    fill();
+    slidePhoto(node.querySelector('.ld-pic'), old, thumb);
+    node.querySelectorAll('.ld-alt')[k - 1].focus({ preventScroll: true });
+  };
+  fill();
+  return node;
+}
 
-// ---------- ring: time left in the round; also the restart button ----------
+// ---------- ui/ring.js ----------
 const RING_C = 2 * Math.PI * 34;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs, ...kids) => { const n = document.createElementNS(SVG_NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); n.append(...kids); return n; };
@@ -1261,7 +1656,7 @@ function updateRing(btn = section?.querySelector('.ld-ring'), data = roundData()
   btn.setAttribute('aria-label', busy ? t('scanning') : t('restart') + (data ? `, ${t('minLeft', { n: left })}` : ''));
 }
 
-// ---------- steps ----------
+// ---------- ui/steps.js ----------
 function stepLine(cur) {
   return el('div', { className: 'ld-steps' }, ['s1', 's2', 's3'].flatMap((k, i) => [
     i > 0 && el('span', { className: 'ld-dash' + (i <= cur ? ' ok' : '') }),
@@ -1281,8 +1676,10 @@ function stepCard(cur, data) {
   if (cur === 1) {
     return el('div', { className: 'ld-step' }, head(t('copyTitle')),
       el('span', { className: 'ld-meta' }, t('scanned', { d: data.deals.length, r: Object.keys(data.restaurants).length })),
+      el('span', { className: 'ld-meta ld-fill-line' }, fillText(data)),
       el('div', { className: 'ld-row' }, el('button', { className: 'ld-btn primary', onclick: () => {
-        GM_setClipboard(claudeExport(data), 'text');
+        // Another tab may have scanned since this card was drawn: then only show the new state.
+        if (roundData()?.at === data.at) GM_setClipboard(claudeExport(data), 'text');
         state.message = '';
         render();
       } }, t('copyBtn'))));
@@ -1291,31 +1688,33 @@ function stepCard(cur, data) {
   return el('div', { className: 'ld-step' }, head(t('pasteTitle')), box,
     el('div', { className: 'ld-row' },
       el('button', { className: 'ld-btn primary', onclick: () => {
-        try { claudeImport(box.value); state.message = ''; state.pair = 0; state.page = {}; } catch (e) { state.message = t('badAnswer') + e.message; }
+        try { claudeImport(box.value); state.message = ''; resetView(); } catch (e) { state.message = t('badAnswer') + e.message; }
         render();
       } }, t('apply')),
-      el('button', { className: 'ld-btn quiet', onclick: () => { GM_setClipboard(claudeExport(data), 'text'); } }, t('copyAgain'))));
+      el('button', { className: 'ld-btn quiet', onclick: () => { if (roundData()?.at === data.at) GM_setClipboard(claudeExport(data), 'text'); else render(); } }, t('copyAgain'))));
 }
 
-// ---------- filters ----------
+// ---------- ui/filters.js ----------
 const filterCount = () => ['pay', 'fee', 'mov'].filter((k) => state.f[k][0] > 0 || state.f[k][1] < FILTER_DEFAULT[k][1]).length
-  + (state.f.drink !== 'all') + (state.f.sort !== 'claude');
+  + (state.f.kind !== 'meal') + (state.f.drink !== 'all') + (state.f.sort !== 'claude');
 
-function passes(d, data, drinks) {
-  const r = data.restaurants[d.rid];
-  const b = basket(d, r);
+function passes(e, kinds, data) {
+  const r = entryRest(e, data);
+  const b = basket(entryItems(e), r);
   const inRange = (v, [lo, hi], max) => v >= lo && (hi >= max || v <= hi);
-  return passesDrink(d, state.f.drink, d.drink || drinks.has(d.key))
+  const drinkOk = state.f.kind !== 'meal' || state.f.drink === 'all' || entryItems(e).some((d) => d.drink || d.withDrink) === (state.f.drink === 'with');
+  return kinds.includes(state.f.kind) && drinkOk
     && inRange(b.total, state.f.pay, PAY_MAX) && inRange(b.fee, state.f.fee, FEE_MAX) && inRange(r.mov || 0, state.f.mov, MOV_MAX);
 }
 
 const SORTS = [['claude', 'sClaude'], ['total', 'sTotal'], ['pct', 'sPct'], ['fee', 'sFee'], ['mov', 'sMov'], ['km', 'sKm']];
-// "claude" keeps Claude's order inside a section; in the All tab it falls back to the basket total.
-function sortDeals(list, data, key = state.f.sort) {
+// "claude" keeps the AI's order.
+function sortEntries(list, data, key = state.f.sort) {
   if (key === 'claude') return list;
-  const val = (d) => {
-    const r = data.restaurants[d.rid];
-    return key === 'total' ? basket(d, r).total : key === 'pct' ? -(d.pct || 0) : key === 'fee' ? basket(d, r).fee : key === 'mov' ? r.mov || 0 : r.km ?? Infinity;
+  const val = (e) => {
+    const r = entryRest(e, data);
+    const b = () => basket(entryItems(e), r);
+    return key === 'total' ? b().total : key === 'pct' ? -Math.max(...entryItems(e).map((d) => d.pct || 0)) : key === 'fee' ? b().fee : key === 'mov' ? r.mov || 0 : r.km ?? Infinity;
   };
   return [...list].sort((a, b) => (val(a) - val(b)) * state.f.dir);
 }
@@ -1369,7 +1768,9 @@ function drawer() {
         el('div', { className: 'ld-fsec' }, el('div', { className: 'ld-fhead' }, el('b', {}, t('sort')),
           state.f.sort !== 'claude' && el('button', { className: 'ld-btn quiet', onclick: () => { state.f.dir *= -1; saveFilters(); render(); } }, state.f.dir > 0 ? t('asc') : t('desc'))),
           seg(SORTS.map(([v, k]) => [v, t(k)]), state.f.sort, (v) => { state.f.sort = v; saveFilters(); render(); }, 'ld-wrap')),
-        el('div', { className: 'ld-fsec' }, el('div', { className: 'ld-fhead' }, el('b', {}, t('drink'))),
+        el('div', { className: 'ld-fsec' }, el('div', { className: 'ld-fhead' }, el('b', {}, t('kind'))),
+          seg([['meal', t('kMeal')], ['side', t('kSide')], ['drink', t('kDrink')]], state.f.kind, (v) => { state.f.kind = v; saveFilters(); render(); })),
+        state.f.kind === 'meal' && el('div', { className: 'ld-fsec' }, el('div', { className: 'ld-fhead' }, el('b', {}, t('drink'))),
           seg([['all', t('dAll')], ['none', t('dNone')], ['with', t('dWith')]], state.f.drink, (v) => { state.f.drink = v; saveFilters(); render(); })),
         rangeSection(t('pay'), 'pay', PAY_MAX, 0.5, [[10, q(10)], [12.5, q(12.5)], [15, q(15)], [20, q(20)], [PAY_MAX, t('anyChip')]]),
         rangeSection(t('fee'), 'fee', FEE_MAX, 0.5, [[0, t('freeChip')], [1, q(1)], [2, q(2)], [3, q(3)], [FEE_MAX, t('anyChip')]]),
@@ -1381,84 +1782,61 @@ function drawer() {
   ];
 }
 
-// ---------- categories ----------
-// Claude's sections plus an "All" tab (code-made: every deal), second after Featured. Filters and sorting apply
-// to every tab.
-function sectionsFor(data) {
-  const claude = claudeResult();
-  const drinks = new Set(claude.drink || []);
-  const byKey = new Map(data.deals.map((d) => [d.key, d]));
-  const ok = (d) => d && passes(d, data, drinks);
-  const secs = claude.sections.map((s) => ({
-    title: s.title.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, ''),
-    deals: sortDeals(s.keys.map((k) => byKey.get(k)).filter(ok), data),
-  }));
-  const all = { title: t('allTab'), deals: sortDeals(data.deals.filter(ok), data, state.f.sort === 'claude' ? 'total' : state.f.sort) };
-  secs.splice(Math.min(1, secs.length), 0, all);
-  return secs.filter((s) => s.deals.length);
+// ---------- ui/tabs.js ----------
+// Main tabs: all products and the discounted ones (made by code, each split into the AI's tiers), then the AI's themes.
+// "All" is what the prompt contained, not every item the scan saw: nobody told dips from meals in the rest.
+function buildEntries(data) {
+  const ai = claudeResult();
+  const items = exported().items;
+  const tierOf = new Map(ai.tiers.flatMap((ids, n) => ids.map((id) => [id, n])));
+  const pos = new Map(ai.tiers.flat().map((id, n) => [id, n]));
+  const typed = new Map(Object.entries(ai.types).flatMap(([kind, ids]) => ids.map((id) => [id, kind])));
+  // A dropped chain branch disappears, except for what the AI used anyway and what was ordered there before.
+  const skip = new Set(ai.skip);
+  const used = new Set([...tierOf.keys(), ...ai.themes.flatMap((s) => s.ids), ...ai.combos.flatMap((c) => [c.add, ...c.meals.map((m) => m.id)])]);
+  const byId = new Map(); // row number -> entry; a combination stands under its small item's number
+  items.forEach((d, i) => {
+    if (skip.has(d.rid) && !used.has(i) && !d.ordered) return;
+    const menu = menuKind(d), kind = typed.get(i) || menu.kind;
+    // The AI never overrules the restaurant silently: the item stays under both kinds and the card names its category.
+    const both = menu.sure && kind !== menu.kind;
+    byId.set(i, [{ e: { id: String(i), meals: [{ d, tier: tierOf.get(i) ?? null }], note: both ? t('inMenu', { x: d.cat }) : '' }, kinds: both ? [kind, menu.kind] : [kind] }]);
+  });
+  for (const c of ai.combos) {
+    const meals = c.meals.map((m) => ({ d: items[m.id], tier: m.tier }));
+    // The tier list is where the AI placed the whole card, so it decides for the meal shown first.
+    if (tierOf.has(c.add)) meals[0].tier = tierOf.get(c.add);
+    byId.get(c.add)[0].e.meals[0].tier = null;
+    byId.get(c.add).push({ e: { id: 'c' + c.add, meals, add: items[c.add] }, kinds: ['meal'] });
+  }
+  const pick = (ids) => ids.flatMap((id) => byId.get(id) || []).filter((x) => passes(x.e, x.kinds, data)).map((x) => x.e);
+  const order = [...byId.keys()].sort((a, b) => (pos.get(a) ?? Infinity) - (pos.get(b) ?? Infinity) || a - b);
+  return { all: pick(order), themes: ai.themes.map((s) => ({ title: s.title, list: pick(s.ids) })) };
 }
 
-// Two neighbouring tabs are active. Clicking a tab makes it the first of the pair; dragging the highlighted pair
-// moves it; dragging anywhere else scrolls the strip.
-function tabStrip(secs, start) {
-  const strip = el('div', { className: 'ld-tabs', role: 'tablist' }, el('span', { className: 'ld-tabs-hl' }),
-    secs.map((s, i) => el('button', { className: i === start || i === start + 1 ? 'act' : '', role: 'tab' }, s.title)));
-  const tabs = () => [...strip.querySelectorAll('button')];
-  const last = Math.max(0, secs.length - 2);
-  const place = (st) => {
-    tabs().forEach((b, i) => b.classList.toggle('act', i === st || i === st + 1));
-    const act = tabs().filter((b) => b.classList.contains('act'));
-    if (!act.length) return;
-    const left = act[0].offsetLeft, end = act[act.length - 1];
-    Object.assign(strip.firstChild.style, { left: left + 'px', width: end.offsetLeft + end.offsetWidth - left + 'px' });
-  };
-  const go = (st) => {
-    st = Math.max(0, Math.min(st, last));
-    if (st === state.pair) return place(st);
-    state.anim = st > state.pair ? 1 : -1;
-    state.pair = st;
-    renderBody();
-  };
-  let drag = null;
-  strip.addEventListener('pointerdown', (e) => {
-    const b = e.target.closest('button');
-    const i = tabs().indexOf(b);
-    drag = { x: e.clientX, s: strip.scrollLeft, pair: b && b.classList.contains('act'), from: i, at: state.pair, moved: false, st: state.pair };
-    if (drag.pair) strip.setPointerCapture(e.pointerId);
-  });
-  strip.addEventListener('pointermove', (e) => {
-    if (!drag) return;
-    const dx = e.clientX - drag.x;
-    if (Math.abs(dx) < 6 && !drag.moved) return;
-    drag.moved = true;
-    strip.classList.add('drag');
-    if (!drag.pair) { strip.scrollLeft = drag.s - dx; return; }
-    const over = tabs().findIndex((b) => { const r = b.getBoundingClientRect(); return e.clientX >= r.left && e.clientX < r.right; });
-    if (over >= 0) { drag.st = Math.max(0, Math.min(drag.at + over - drag.from, last)); place(drag.st); }
-  });
-  const end = () => {
-    if (!drag) return;
-    const d = drag;
-    drag = null;
-    strip.classList.remove('drag');
-    if (d.moved) { if (d.pair) go(d.st); return; }
-    // The tab pressed is taken from pointerdown: with pointer capture, pointerup targets the strip.
-    if (d.from >= 0) go(d.from);
-  };
-  strip.addEventListener('pointerup', end);
-  strip.addEventListener('pointercancel', () => { drag = null; strip.classList.remove('drag'); place(state.pair); });
-  requestAnimationFrame(() => {
-    place(start);
-    const a = tabs()[start];
-    if (a) strip.scrollLeft = Math.max(0, a.offsetLeft - 40);
-  });
-  return strip;
+function tabsFor(data) {
+  const { all, themes } = buildEntries(data);
+  const onSale = (e) => [e.add, ...e.meals.map((m) => m.d)].some((d) => d?.pct > 0);
+  return [
+    { id: 'all', title: t('allTab'), list: all, tiers: true },
+    { id: 'sale', title: t('saleTab'), list: all.filter(onSale), tiers: true },
+    ...themes.map((s, i) => ({ id: 'theme' + i, title: s.title.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, ''), list: s.list })),
+  ].filter((x) => x.list.length);
 }
 
-// One category as pages of cols × 2 cards; arrows page sideways, the counter shows "page / pages".
+function tabStrip(tabs, cur) {
+  return el('div', { className: 'ld-tabs', role: 'tablist' }, tabs.map((x) => el('button', {
+    className: x === cur ? 'act' : '', role: 'tab', ariaSelected: String(x === cur),
+    onclick: () => { state.tab = x.id; state.sub = null; renderBody(); },
+  }, x.title)));
+}
+
+// ---------- ui/pages.js ----------
+const cols = () => { const w = section?.clientWidth || 1000; return w >= 1100 ? 4 : w >= 720 ? 3 : 2; };
+
 // Swap two nodes inside a clipping viewport: the old one slides out while the new one slides in, and the
 // viewport's height follows. Nothing fades, so there is never an empty frame.
-function slide(viewport, oldNode, newNode, axis, dir) {
+function slide(viewport, oldNode, newNode, dir) {
   if (!oldNode || matchMedia('(prefers-reduced-motion: reduce)').matches) return viewport.replaceChildren(newNode);
   // A click during a running slide: drop the leaving node now, so at most two nodes are ever inside.
   for (const n of [...viewport.children]) if (n !== oldNode && n !== newNode) n.remove();
@@ -1469,28 +1847,24 @@ function slide(viewport, oldNode, newNode, axis, dir) {
   viewport.append(newNode);
   const h1 = newNode.offsetHeight;
   const opts = { duration: 380, easing: 'cubic-bezier(.22,.8,.24,1)' };
-  const move = (v) => (axis === 'x' ? `translateX(calc(${v} * (100% + 24px)))` : `translateY(calc(${v} * (100% + 24px)))`);
+  const move = (v) => `translateX(calc(${v} * (100% + 24px)))`;
   oldNode.animate([{ transform: 'none' }, { transform: move(-dir) }], opts);
   newNode.animate([{ transform: move(dir) }, { transform: 'none' }], opts);
   viewport.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], opts).onfinish = () => oldNode.remove();
 }
 
-// One category as pages of cols × 2 cards; arrows page sideways, the counter shows "page / pages".
+// One list as pages of cols × 2 cards; arrows page sideways, the counter shows "page / pages".
 // A short last page is padded with hidden cards so the grid, and the arrows on it, keep their place.
-function catList(s, data) {
+function cardList(key, list, data, mark) {
   const per = cols() * 2;
-  const pages = Math.max(1, Math.ceil(s.deals.length / per));
-  let p = Math.min(state.page[s.title] || 0, pages - 1);
+  const pages = Math.max(1, Math.ceil(list.length / per));
+  let p = Math.min(state.page[key] || 0, pages - 1);
   const viewport = el('div', { className: 'ld-viewport' });
   const counter = el('div', { className: 'ld-count' });
   const gridFor = (n) => {
-    const cards = s.deals.slice(n * per, n * per + per).map((d) => card(d, data));
+    const cards = list.slice(n * per, n * per + per).map((e) => card(e, data, mark));
     while (pages > 1 && cards.length < per) {
-      const ghost = card(s.deals[0], data);
-      ghost.classList.add('ld-ghost');
-      ghost.setAttribute('aria-hidden', 'true');
-      ghost.tabIndex = -1;
-      cards.push(ghost);
+      cards.push(el('div', { className: 'ld-card ld-ghost', ariaHidden: 'true' }));
     }
     return el('div', { className: 'ld-grid' }, cards);
   };
@@ -1500,26 +1874,37 @@ function catList(s, data) {
     if (n < 0 || n >= pages) return;
     const old = viewport.firstChild;
     p = n;
-    state.page[s.title] = n;
-    slide(viewport, dir ? old : null, gridFor(n), 'x', dir);
+    state.page[key] = n;
+    slide(viewport, dir ? old : null, gridFor(n), dir);
     prev.disabled = n === 0;
     next.disabled = n >= pages - 1;
     counter.textContent = t('page', { p: n + 1, n: pages });
   };
   show(p);
   return el('div', { className: 'ld-cat' },
-    el('h3', {}, s.title),
     el('div', { className: 'ld-stage' }, viewport, pages > 1 && prev, pages > 1 && next),
     pages > 1 && counter);
 }
 
+// ---------- ui/section.js ----------
 function categories(data) {
-  const secs = sectionsFor(data);
-  if (!secs.length) return [el('div', { className: 'ld-empty' }, t('empty'))];
-  const start = Math.min(state.pair, Math.max(0, secs.length - 2));
-  state.pair = start;
-  const lists = el('div', { className: 'ld-lists' }, secs.slice(start, start + 2).map((s) => catList(s, data)));
-  return [tabStrip(secs, start), el('div', { className: 'ld-viewport ld-vview' }, lists)];
+  const tabs = tabsFor(data);
+  if (!tabs.length) return [el('div', { className: 'ld-empty' }, t('empty'))];
+  const tab = tabs.find((x) => x.id === state.tab) || tabs[0];
+  const inTier = (n) => tab.list.filter((e) => e.meals[0].tier === n);
+  // A tier with nothing today has no sub tab; the best one that has something opens first.
+  const tiers = tab.tiers ? [0, 1, 2].filter((n) => inTier(n).length) : [];
+  const sub = !tab.tiers ? null : state.sub === -1 || tiers.includes(state.sub) ? state.sub : tiers[0] ?? -1;
+  const all = sub === -1;
+  const list = sortEntries(all || sub == null ? tab.list : inTier(sub), data, all && state.f.sort === 'claude' ? 'total' : state.f.sort);
+  return [
+    tabStrip(tabs, tab),
+    tiers.length > 0 && el('div', { className: 'ld-subs' }, [-1, ...tiers].map((n) => el('button', {
+      className: n === sub ? 'on' : '', ariaPressed: String(n === sub), onclick: () => { state.sub = n; renderBody(); },
+    }, n < 0 ? t('tierAll') : t('tier' + n)))),
+    // Inside a tier the mark would say the same on every card.
+    cardList(`${tab.id}:${sub}`, list, data, all || sub == null),
+  ].filter(Boolean);
 }
 
 const blockedUntil = () => GM_getValue('ld.blockedUntil', 0);
@@ -1529,29 +1914,12 @@ function blockedLine() {
   return el('div', { className: 'ld-warn' }, t('blocked', { t: new Date(until).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) }));
 }
 
-const roundData = () => {
-  const addr = readAddress();
-  const raw = GM_getValue('ld.data', null);
-  return raw && addr && raw.v === DATA_VERSION && raw.addr === addr.id ? raw : null;
-};
-const isExpired = (data) => !!data && state.progress == null && minutesLeft(data) === 0 && state.anywayFor !== data.at;
-
 // Re-renders only the tabs and lists (filters, tab moves), so an open drawer stays put.
 function renderBody() {
   const body = section?.querySelector('.ld-body-wrap');
   const data = roundData();
   if (!body || stage(data) !== 3) return render();
-  const oldView = body.querySelector('.ld-vview');
-  const dir = state.anim;
-  state.anim = 0;
-  const [strip, view] = categories(data);
-  if (dir && oldView && view?.classList.contains('ld-vview')) {
-    // Tab move: keep the old viewport, slide its lists out and the new ones in.
-    body.firstChild.replaceWith(strip);
-    slide(oldView, oldView.firstChild, view.firstChild, 'y', dir);
-  } else {
-    body.replaceChildren(...[strip, view].filter(Boolean));
-  }
+  body.replaceChildren(...categories(data));
   const btn = section.querySelector('.ld-filter-btn');
   if (btn) btn.textContent = filterCount() ? `${t('filter')} (${filterCount()})` : t('filter');
 }
@@ -1682,9 +2050,13 @@ setInterval(() => {
   orderTick();
   updateOrdersBox();
   updateRing();
-  // The round expiring swaps the whole body, so that one change re-renders.
+  const data = roundData();
+  fillTick(data);
+  const fillLine = section?.querySelector('.ld-fill-line');
+  if (fillLine && fillLine.textContent !== fillText(data)) fillLine.textContent = fillText(data);
+  // The round expiring swaps the whole body and the end of a 429 pause frees the buttons, so these re-render.
   if (section?.isConnected) {
-    const exp = String(isExpired(roundData()));
+    const exp = `${isExpired(data)} ${blockedUntil() > Date.now()}`;
     if (section.dataset.exp !== exp) { section.dataset.exp = exp; render(); }
   }
   const line = section?.querySelector('.ld-orders-line');

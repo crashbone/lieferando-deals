@@ -17,12 +17,38 @@ function priceOffer(offer, mi, base) {
 function toDeal(offer, mi, item) {
   const p = priceOffer(offer, mi, item.base);
   if (!p || p.pct <= 0) return null;
-  const drink = DRINK_CAT.test(item.cat) || (DRINK_NAME.test(item.name) && !/pizza|burger|menü|box/i.test(item.name));
+  const drink = isDrink(item.name, item.cat);
   return {
-    key: `${offer.restaurantId}:${mi.id}:${offer.offerType}`, rid: offer.restaurantId, ...item, ...p,
+    key: `${offer.restaurantId}:${mi.id}:${offer.offerType}`, rid: offer.restaurantId, vid: mi.id, ...item, ...p,
     minSpend: offer.minimumSpendValue?.value ? offer.minimumSpendValue.value / 100 : 0,
     maxQty: offer.maximumRedemptions || null,
     offer: offer.description, type: offer.offerType,
     drink, withDrink: !drink && WITH_DRINK.test(item.name + ' ' + item.desc),
   };
+}
+
+// A menu item without a discount, in the same shape as a deal.
+function toNormal(rid, vid, item) {
+  const drink = isDrink(item.name, item.cat);
+  return {
+    key: `${rid}:${vid}:Normal`, rid, vid, ...item, price: item.base, qty: 1, pct: 0, minSpend: 0, maxQty: null,
+    offer: '', type: 'Normal', drink, withDrink: !drink && WITH_DRINK.test(item.name + ' ' + item.desc),
+  };
+}
+
+// How an offer is written on a card and in the prompt.
+function badge(d) {
+  if (d.type === 'Normal') return '';
+  if (d.type === 'ItemLevelDiscount') return `−${d.pct}%`;
+  if (d.type === 'Bogof' || d.type === 'BogofMixMatch') return '2 für 1';
+  if (d.type === 'FixedPriceBundle') return `${d.qty} für ${euro(d.price)}`;
+  if (d.type === 'FreeItem') return 'Gratis';
+  return d.offer.slice(0, 18);
+}
+
+function condition(d) {
+  if (d.minSpend) return `ab ${euro(d.minSpend)}`;
+  if (d.type === 'FreeItem') return 'mit anderem Produkt';
+  if (d.qty > 1) return `${d.qty} Stück`;
+  return '';
 }

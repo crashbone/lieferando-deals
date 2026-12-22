@@ -1,0 +1,20 @@
+/* Ring: minutes left in the round; on hover it turns into the restart button, its label floats below. */
+#ld-deals .ld-ring { position: relative; width: 46px; height: 46px; flex: none; border: 0; background: none; padding: 0; color: var(--ld-text); cursor: pointer; }
+#ld-deals .ld-ring:disabled { cursor: default; }
+#ld-deals .ld-ring svg:not(.ld-ico) { width: 100%; height: 100%; transform: rotate(-90deg); display: block; }
+#ld-deals .ld-ring circle { fill: none; stroke-width: 7; }
+#ld-deals .ld-ring .t { stroke: var(--ld-line); }
+#ld-deals .ld-ring .f { stroke: var(--ld-accent); stroke-linecap: round; transition: stroke-dashoffset .4s; }
+#ld-deals .ld-ring.ld-late .f { stroke: #e5484d; }
+#ld-deals .ld-ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; line-height: 1; }
+#ld-deals .ld-ring b i { font-style: normal; font-size: 9px; font-weight: 700; display: block; }
+#ld-deals .ld-ring .ld-num { text-align: center; }
+#ld-deals .ld-ring .ld-ico { display: none; width: 18px; height: 18px; }
+#ld-deals .ld-ring:not(:disabled):hover .ld-num, #ld-deals .ld-ring:not(:disabled):focus-visible .ld-num, #ld-deals .ld-ring.ld-expired .ld-num { display: none; }
+#ld-deals .ld-ring:not(:disabled):hover .ld-ico, #ld-deals .ld-ring:not(:disabled):focus-visible .ld-ico, #ld-deals .ld-ring.ld-expired .ld-ico { display: block; }
+#ld-deals .ld-ring.ld-expired .ld-ico { color: #e5484d; }
+#ld-deals .ld-tip {
+  position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); z-index: 4; white-space: nowrap; pointer-events: none;
+  background: var(--ld-text); color: var(--ld-card); font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 6px; opacity: 0; transition: opacity .15s;
+}
+#ld-deals .ld-ring:not(:disabled):hover .ld-tip, #ld-deals .ld-ring:not(:disabled):focus-visible .ld-tip { opacity: 1; }
